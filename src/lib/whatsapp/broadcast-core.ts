@@ -265,6 +265,31 @@ export async function createBroadcast(
  * here — only the terminal `status` — otherwise a manual value would
  * race and clobber the trigger-maintained counts.
  */
+/**
+ * Meta's message alone ("Application does not have permission for this
+ * action") doesn't say which permission or when it failed. Keep the code,
+ * subcode, `error_data.details`, trace id and time next to it so a failed
+ * recipient can be diagnosed — and quoted to Meta support — afterwards.
+ */
+function describeSendError(error: unknown, message: string): string {
+  if (typeof error !== 'object' || error === null) return message;
+  const e = error as {
+    code?: number | null;
+    subcode?: number | null;
+    details?: string | null;
+    fbtraceId?: string | null;
+  };
+  const parts = [
+    typeof e.code === 'number'
+      ? `#${e.code}${typeof e.subcode === 'number' ? `/${e.subcode}` : ''}`
+      : null,
+    e.details || null,
+    e.fbtraceId ? `trace ${e.fbtraceId}` : null,
+  ].filter(Boolean);
+  if (!parts.length) return message;
+  return `${message} [${parts.join(' · ')} · ${new Date().toISOString()}]`;
+}
+
 export async function deliverBroadcast(
   db: SupabaseClient,
   plan: BroadcastPlan
@@ -291,7 +316,7 @@ export async function deliverBroadcast(
         break;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
-        lastError = message;
+        lastError = describeSendError(error, message);
         // Only a "recipient not allowed" error is worth another variant.
         if (!isRecipientNotAllowedError(message)) break;
       }
