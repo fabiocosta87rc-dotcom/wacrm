@@ -402,7 +402,7 @@
       "templates": "Modelli",
       "readOnlyPlaceholder": "Sola lettura: i visualizzatori possono vedere ma non rispondere",
       "sessionExpiredPlaceholder": "Sessione scaduta: usa un modello",
-      "typeMessagePlaceholder": "Scrivi un messaggio... (Maiusc+Invio per andare a capo)",
+      "typeMessagePlaceholder": "Scrivi un messaggio",
       "readOnlyTitle": "Sola lettura: il tuo ruolo non può inviare messaggi",
       "recording": "Registrazione… {current} / {max}",
       "cancel": "Annulla",

@@ -231,8 +231,10 @@ export function MessageComposer({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    // Max 4 lines (~96px)
-    el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
+    // Max ~4 lines. In rem, not px: the root font-size is larger on
+    // phones, and a fixed 96px would clip the text there.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    el.style.height = `${Math.min(el.scrollHeight, 6.5 * rem)}px`;
   }, []);
 
   const handleSend = useCallback(async () => {

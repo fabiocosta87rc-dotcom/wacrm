@@ -381,6 +381,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchProfile]);
 
   const signOut = useCallback(async () => {
+    // Stop phone notifications for this device before the session goes,
+    // or message previews keep arriving after logout. Best effort.
+    try {
+      const { disablePush } = await import("@/lib/push/push-client");
+      await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 3000))]);
+    } catch {
+      /* never block the logout */
+    }
     const supabase = createClient();
     await supabase.auth.signOut();
     setUser(null);

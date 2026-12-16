@@ -30,15 +30,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "CRM EpilExpress",
+    template: "%s — CRM EpilExpress",
   },
   robots: {
     index: false,
     follow: false,
   },
   icons: {
-    icon: [{ url: "/icon" }],
+    icon: [{ url: "/icon.png", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   // Installed (home-screen) app: full screen, no browser bar. Needed on
@@ -46,7 +46,10 @@ const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "CRM",
-    statusBarStyle: "black-translucent",
+    // "default" keeps the page below the iOS status bar. With
+    // "black-translucent" the header slid under the clock/notch because
+    // the layout has no safe-area padding.
+    statusBarStyle: "default",
   },
   formatDetection: {
     email: false,
@@ -58,6 +61,9 @@ const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#020617",
   colorScheme: "dark light",
+  // Android: the on-screen keyboard shrinks the page instead of covering
+  // the chat composer.
+  interactiveWidget: "resizes-content",
 };
 
 // Inline boot script — runs before React hydrates so the user's
@@ -71,22 +77,35 @@ export const viewport: Viewport = {
 // sourced from the THEME_IDS / MODES constants so adding one doesn't
 // silently break the boot path.
 // Phones with Chrome "Desktop site" on (Samsung large screens, or a user
-// toggle — it also applies inside the Android app) lay the page out 980px
+// toggle — it also applies inside the Android app) lay the page out ~980px
 // wide and ignore the viewport meta, so every text renders tiny. Detect a
 // touch device whose layout viewport is much wider than its screen and
-// scale the root back to the real width. No effect anywhere else.
+// scale the root font-size (the whole UI is in rem) back to a readable
+// size. Deliberately NOT CSS `zoom`: zoom also multiplies `vh` lengths,
+// which pushed the h-screen shell (and the chat composer) off-screen.
+// The screen width is taken along the current orientation — on iOS
+// `screen.width` is always the portrait width, so a landscape iPhone
+// must not be mistaken for desktop mode.
 const PHONE_DESKTOP_MODE_SCRIPT = `
 (function(){
   function fit(){
     try{
-      var d=document.documentElement, s=screen.width, w=window.innerWidth;
-      if(navigator.maxTouchPoints>0 && s>0 && s<900 && w>s*1.25){
-        d.style.zoom=String(Math.round(w/s*100)/100);
-      } else if(d.style.zoom){ d.style.zoom=""; }
+      var d=document.documentElement, w=window.innerWidth;
+      var o=(screen.orientation&&screen.orientation.type)||"";
+      var land=o?o.indexOf("landscape")===0:(window.orientation===90||window.orientation===-90);
+      var a=Math.min(screen.width,screen.height), b=Math.max(screen.width,screen.height);
+      var s=land?b:a;
+      if(navigator.maxTouchPoints>0 && a>0 && a<900 && w>s*1.25){
+        d.style.fontSize=Math.min(16*w/s,48).toFixed(1)+"px";
+        d.setAttribute("data-desktop-fit","1");
+      } else if(d.hasAttribute("data-desktop-fit")){
+        d.style.fontSize=""; d.removeAttribute("data-desktop-fit");
+      }
     }catch(e){}
   }
   fit();
   window.addEventListener("orientationchange",function(){ setTimeout(fit,300); });
+  window.addEventListener("resize",fit);
 })();
 `;
 

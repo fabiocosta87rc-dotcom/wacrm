@@ -132,7 +132,7 @@ export async function sendInboundMessagePush(input: {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
             payload,
-            { TTL: 60 * 60 * 24, urgency: 'high' },
+            { TTL: 60 * 60 * 24, urgency: 'high', timeout: 5000 },
           )
           used.push(s.id)
         } catch (err) {

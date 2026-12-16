@@ -118,10 +118,10 @@ export function MessageActions({
       >
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
           <PopoverTrigger
-            className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground lg:h-5 lg:w-5"
             aria-label={t("react")}
           >
-            <SmilePlus className="h-3.5 w-3.5" />
+            <SmilePlus className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
           </PopoverTrigger>
           <PopoverContent
             className="flex w-auto flex-row gap-1 p-1.5"
@@ -143,18 +143,18 @@ export function MessageActions({
         <button
           type="button"
           onClick={handleReply}
-          className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground lg:h-5 lg:w-5"
           aria-label={t("reply")}
         >
-          <CornerUpLeft className="h-3.5 w-3.5" />
+          <CornerUpLeft className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
         </button>
         <button
           type="button"
           onClick={handleCopy}
-          className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground lg:h-5 lg:w-5"
           aria-label={t("copyText")}
         >
-          <Copy className="h-3.5 w-3.5" />
+          <Copy className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
         </button>
       </div>
       </div>

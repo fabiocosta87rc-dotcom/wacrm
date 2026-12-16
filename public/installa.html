@@ -73,7 +73,9 @@
   }
   setTimeout(function () {
     if (!evento && !standalone) {
-      esito.textContent = 'Chrome non ha proposto l’installazione. Mandami uno screenshot di questa pagina.';
+      esito.textContent = /iPhone|iPad|iPod/.test(navigator.userAgent)
+        ? 'Su iPhone apri questa pagina con Safari, tocca Condividi e poi «Aggiungi alla schermata Home».'
+        : 'Chrome non ha proposto l’installazione. Mandami uno screenshot di questa pagina.';
     }
   }, 6000);
 })();

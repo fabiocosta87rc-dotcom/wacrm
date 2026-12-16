@@ -265,7 +265,7 @@ export function ConversationList({
 
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
+            <DropdownMenuTrigger className="inline-flex items-center justify-center h-9 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted lg:h-7">
                 {activeFilter?.label ?? t("filterAll")}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
@@ -294,7 +294,7 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  "inline-flex items-center justify-center h-9 gap-1 px-2 text-xs rounded-md hover:bg-muted lg:h-7",
                   selectedTagIds.length > 0
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -302,7 +302,7 @@ export function ConversationList({
               >
                 {t("tags")}
                 {selectedTagIds.length > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-wa-unread px-1.5 text-xs font-bold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-wa-unread px-1.5 text-xs font-bold text-wa-unread-fg">
                     {selectedTagIds.length}
                   </span>
                 )}

@@ -69,14 +69,21 @@ self.addEventListener('notificationclick', (event) => {
 // The browser can rotate a subscription on its own; re-register the new
 // one so the phone keeps ringing.
 self.addEventListener('pushsubscriptionchange', (event) => {
-  const sub = event.newSubscription
-  if (!sub) return
   event.waitUntil(
-    fetch('/api/push/subscribe', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: sub.toJSON() }),
-    }).catch(() => {}),
+    (async () => {
+      // Chrome usually leaves newSubscription empty: subscribe again with
+      // the old options.
+      let sub = event.newSubscription
+      if (!sub && event.oldSubscription) {
+        sub = await self.registration.pushManager.subscribe(event.oldSubscription.options)
+      }
+      if (!sub) return
+      await fetch('/api/push/subscribe', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub.toJSON() }),
+      })
+    })().catch(() => {}),
   )
 })

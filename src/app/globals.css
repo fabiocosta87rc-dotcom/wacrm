@@ -12,6 +12,7 @@
   --color-wa-meta: var(--wa-meta);
   --color-wa-tick: var(--wa-tick);
   --color-wa-unread: var(--wa-unread);
+  --color-wa-unread-fg: var(--wa-unread-fg);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -256,6 +257,20 @@ html[data-theme="rose"] {
   html {
     font-size: 112.5%;
   }
+  /* Fixed-pixel micro text (badges, counters, tab labels) does not follow
+     the rem bump above: lift it to a readable minimum on phones. */
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  /* iOS zooms the whole page when a focused field is under 16px. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
 }
 
 /* ---- WhatsApp-style chat palette (inbox only) ----
@@ -269,7 +284,9 @@ html[data-theme="rose"] {
   --wa-text: #111b21;
   --wa-meta: #667781;
   --wa-tick: #53bdeb;
-  --wa-unread: #25d366;
+  /* Darker green on light surfaces: #25d366 is under 2:1 on white. */
+  --wa-unread: #008069;
+  --wa-unread-fg: #ffffff;
 }
 html[data-mode="dark"] {
   --wa-chat: #0b141a;
@@ -279,6 +296,12 @@ html[data-mode="dark"] {
   --wa-meta: #8696a0;
   --wa-tick: #53bdeb;
   --wa-unread: #25d366;
+  --wa-unread-fg: #0b141a;
+}
+/* Time and ticks on the dark outgoing bubble: the grey meta colour is
+   only 2.6:1 on #005c4b. */
+html[data-mode="dark"] .wa-bubble.bg-wa-out {
+  --wa-meta: rgb(255 255 255 / 0.75);
 }
 /* Content inside a bubble was written for the old solid-primary fill
    (text-primary-foreground, bg-primary-foreground/20…). Re-point those

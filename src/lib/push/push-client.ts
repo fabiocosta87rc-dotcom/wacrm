@@ -71,13 +71,17 @@ export type EnableResult = 'ok' | 'denied' | 'not-configured' | 'unsupported' | 
 
 export async function enablePush(): Promise<EnableResult> {
   if (!isPushSupported()) return 'unsupported'
+  // Ask first, before any await on the network: iOS only shows the
+  // prompt while the tap that triggered it is still "fresh".
+  const permission = await Notification.requestPermission()
+  if (permission === 'denied') return 'denied'
+  // Prompt dismissed without an answer: not blocked, just not enabled.
+  if (permission !== 'granted') return 'error'
+
   const keyRes = await fetch('/api/push/subscribe', { credentials: 'include' })
   if (!keyRes.ok) return 'error'
   const { publicKey } = (await keyRes.json()) as { publicKey: string | null }
   if (!publicKey) return 'not-configured'
-
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return 'denied'
 
   const reg = await registerPushWorker()
   if (!reg) return 'error'
@@ -97,6 +101,38 @@ export async function enablePush(): Promise<EnableResult> {
   if (!save.ok) return 'error'
   writePushEnabledFlag(true)
   return 'ok'
+}
+
+/**
+ * Run once when the app opens. If this device had push on, make sure the
+ * subscription still exists and the server still knows it; otherwise drop
+ * the local flag so in-tab alerts take over instead of the device going
+ * silent. Never prompts.
+ */
+export async function syncPushSubscription(): Promise<void> {
+  if (!isPushSupported()) return
+  let flagged = false
+  try {
+    flagged = window.localStorage.getItem(PUSH_ENABLED_STORAGE_KEY) === '1'
+  } catch {
+    return
+  }
+  if (!flagged) return
+  try {
+    const sub = await getCurrentPushSubscription() // refreshes the flag
+    if (!sub || Notification.permission !== 'granted') {
+      writePushEnabledFlag(false)
+      return
+    }
+    await fetch('/api/push/subscribe', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub.toJSON() }),
+    })
+  } catch {
+    /* offline: try again next time the app opens */
+  }
 }
 
 export async function disablePush(): Promise<void> {
