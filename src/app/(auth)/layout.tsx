@@ -20,5 +20,6 @@ export const metadata: Metadata = {
 };
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return children;
+  // One <main> landmark for screen readers; "contents" keeps each page's own layout.
+  return <main className="contents">{children}</main>;
 }

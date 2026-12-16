@@ -171,7 +171,7 @@ function LoginPageInner() {
                   ? `/signup?invite=${encodeURIComponent(inviteToken)}`
                   : "/signup"
               }
-              className="text-primary hover:text-primary/80"
+              className="text-primary underline underline-offset-4 hover:text-primary/80"
             >
               {t('createAccount')}
             </Link>
