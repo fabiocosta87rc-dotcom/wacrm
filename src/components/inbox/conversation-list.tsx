@@ -11,7 +11,8 @@ import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
 import { Search, ChevronDown, X, SquarePen } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { differenceInCalendarDays, format, isToday, isYesterday } from "date-fns";
+import type { Locale } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { Input } from "@/components/ui/input";
@@ -301,7 +302,7 @@ export function ConversationList({
               >
                 {t("tags")}
                 {selectedTagIds.length > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-wa-unread px-1.5 text-xs font-bold text-white">
                     {selectedTagIds.length}
                   </span>
                 )}
@@ -462,7 +463,8 @@ function ConversationItem({
   onSelect,
   t,
 }: ConversationItemProps) {
-  const dateLocale = getDateLocale(useLocale());
+  const locale = useLocale();
+  const dateLocale = getDateLocale(locale);
   const contact = conversation.contact;
   const displayName = contact?.name || contact?.phone || t("unknown");
   const initials = displayName.charAt(0).toUpperCase();
@@ -471,28 +473,28 @@ function ConversationItem({
     onSelect(conversation);
   }, [onSelect, conversation]);
 
+  // WhatsApp-style stamp: time today, "yesterday", weekday within the
+  // week, otherwise a short date.
   const timeAgo = conversation.last_message_at
-    ? formatDistanceToNow(new Date(conversation.last_message_at), {
-        locale: dateLocale,
-        addSuffix: false,
-      })
+    ? whatsappStamp(new Date(conversation.last_message_at), locale, dateLocale)
     : "";
+  const unread = conversation.unread_count > 0;
 
   return (
     <button
       onClick={handleClick}
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        "flex w-full items-center gap-3 px-3 text-left transition-colors hover:bg-muted/50",
+        isActive && "bg-muted/70"
       )}
     >
       {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-base font-medium text-foreground">
         {contact?.avatar_url ? (
           <img
             src={contact.avatar_url}
             alt={displayName}
-            className="h-10 w-10 rounded-full object-cover"
+            className="h-12 w-12 rounded-full object-cover"
           />
         ) : (
           initials
@@ -500,15 +502,22 @@ function ConversationItem({
       </div>
 
       {/* Content */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 border-b border-border/60 py-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+          <span className="truncate text-base font-medium text-foreground">
             {displayName}
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground">{timeAgo}</span>
+          <span
+            className={cn(
+              "shrink-0 text-xs",
+              unread ? "font-semibold text-wa-unread" : "text-muted-foreground",
+            )}
+          >
+            {timeAgo}
+          </span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="truncate text-sm text-muted-foreground">
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -529,4 +538,17 @@ function ConversationItem({
       </div>
     </button>
   );
+}
+
+function whatsappStamp(date: Date, locale: string, dateLocale: Locale): string {
+  if (isToday(date)) return format(date, "HH:mm");
+  if (isYesterday(date)) {
+    const word = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-1, "day");
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+  if (differenceInCalendarDays(new Date(), date) < 7) {
+    const day = format(date, "EEEE", { locale: dateLocale });
+    return day.charAt(0).toUpperCase() + day.slice(1);
+  }
+  return format(date, "dd/MM/yy");
 }

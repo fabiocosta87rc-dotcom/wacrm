@@ -553,7 +553,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="border-t border-border bg-card p-3">
+    <div className="bg-wa-chat p-2 sm:p-3">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -767,7 +767,7 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
+              "order-1 min-w-0 flex-1 resize-none rounded-3xl border-0 bg-wa-in px-4 py-2.5 text-base text-wa-text shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] placeholder:text-wa-meta outline-none sm:order-2",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
@@ -778,9 +778,9 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={!text.trim() || sessionExpired || sending}
             onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
+            className="order-1 h-11 w-11 shrink-0 rounded-full bg-[#00a884] p-0 text-white hover:bg-[#008f72] disabled:opacity-40 sm:order-3"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-5 w-5" />
           </GatedButton>
         </div>
       )}

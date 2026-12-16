@@ -170,7 +170,7 @@ const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string 
  * if we ever switch the asset, both spots update together.
  */
 const DOODLE_BG_CLASSES =
-  "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
+  "bg-wa-chat bg-[url('/inbox-doodle.svg')] bg-repeat";
 
 export function MessageThread({
   conversation,
@@ -1222,7 +1222,7 @@ export function MessageThread({
               <div key={group.date}>
                 {/* Date separator */}
                 <div className="mb-4 flex items-center justify-center">
-                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="rounded-lg bg-wa-in px-3 py-1 text-xs font-medium uppercase tracking-wide text-wa-meta shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
                     {formatDateSeparator(group.date, t, locale)}
                   </span>
                 </div>

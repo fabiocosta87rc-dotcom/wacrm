@@ -5,6 +5,13 @@
 @custom-variant dark (&:is([data-mode="dark"] *));
 
 @theme inline {
+  --color-wa-chat: var(--wa-chat);
+  --color-wa-out: var(--wa-out);
+  --color-wa-in: var(--wa-in);
+  --color-wa-text: var(--wa-text);
+  --color-wa-meta: var(--wa-meta);
+  --color-wa-tick: var(--wa-tick);
+  --color-wa-unread: var(--wa-unread);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -249,4 +256,35 @@ html[data-theme="rose"] {
   html {
     font-size: 112.5%;
   }
+}
+
+/* ---- WhatsApp-style chat palette (inbox only) ----
+   Outgoing bubbles are pale green with dark text, incoming are white,
+   the thread sits on the familiar beige; dark mode mirrors WhatsApp dark.
+   Independent of the accent theme so chats always look like WhatsApp. */
+:root {
+  --wa-chat: #efeae2;
+  --wa-out: #d9fdd3;
+  --wa-in: #ffffff;
+  --wa-text: #111b21;
+  --wa-meta: #667781;
+  --wa-tick: #53bdeb;
+  --wa-unread: #25d366;
+}
+html[data-mode="dark"] {
+  --wa-chat: #0b141a;
+  --wa-out: #005c4b;
+  --wa-in: #202c33;
+  --wa-text: #e9edef;
+  --wa-meta: #8696a0;
+  --wa-tick: #53bdeb;
+  --wa-unread: #25d366;
+}
+/* Content inside a bubble was written for the old solid-primary fill
+   (text-primary-foreground, bg-primary-foreground/20…). Re-point those
+   tokens inside bubbles so labels, links and template buttons read
+   correctly on the pale WhatsApp colours. */
+.wa-bubble {
+  --primary-foreground: var(--wa-text);
+  color: var(--wa-text);
 }
