@@ -2120,6 +2120,26 @@
       "title": "Login & security",
       "description": "Change your password and sign out of your devices. These keep your account safe."
     },
+    "pushNotifications": {
+      "title": "Phone notifications",
+      "description": "Get a notification on this phone or computer for every new customer message, even when the app is closed. Turn it on on each device you use.",
+      "toggleLabel": "Notify this device about new messages",
+      "toggleDesc": "Works even with the app closed.",
+      "installTitle": "On iPhone, install the app first:",
+      "installStep1": "Open this page in Safari and tap the Share button.",
+      "installStep2": "Choose \"Add to Home Screen\", then open the CRM from its new icon.",
+      "installStep3": "Come back to Settings and turn on notifications here.",
+      "unsupported": "This browser doesn't support push notifications.",
+      "statusDenied": "Notifications are blocked",
+      "deniedHint": "Allow notifications for this site in the browser or phone settings, then reload the page.",
+      "notConfigured": "Push notifications are not configured on the server yet (VAPID keys missing).",
+      "error": "Something went wrong. Please try again.",
+      "enabledToast": "Notifications are on for this device",
+      "sendTest": "Send test notification",
+      "testSent": "Test sent: it should arrive in a few seconds",
+      "testTitle": "Test notification",
+      "testBody": "Notifications are working. New customer messages will show up like this."
+    },
     "browserNotifications": {
       "title": "Browser notifications",
       "description": "Get a desktop alert for every new customer message, even while you're on another page. Saved to this device.",

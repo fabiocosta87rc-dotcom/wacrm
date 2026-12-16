@@ -71,6 +71,7 @@ vi.mock('@/lib/automations/engine', () => ({
 vi.mock('@/lib/flows/engine', () => ({ dispatchInboundToFlows: vi.fn() }))
 vi.mock('@/lib/ai/auto-reply', () => ({ dispatchInboundToAiReply: vi.fn() }))
 vi.mock('@/lib/webhooks/deliver', () => ({ dispatchWebhookEvent: vi.fn() }))
+vi.mock('@/lib/push/web-push', () => ({ sendInboundMessagePush: vi.fn(async () => {}) }))
 vi.mock('@/lib/whatsapp/message-status-sync', () => ({
   applyMessageStatus: vi.fn(async () => []),
 }))

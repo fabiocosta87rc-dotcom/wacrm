@@ -39,6 +39,14 @@ const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/icon" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  // Installed (home-screen) app: full screen, no browser bar. Needed on
+  // iOS for Web Push, which only works in an installed web app.
+  appleWebApp: {
+    capable: true,
+    title: "CRM",
+    statusBarStyle: "black-translucent",
   },
   formatDetection: {
     email: false,

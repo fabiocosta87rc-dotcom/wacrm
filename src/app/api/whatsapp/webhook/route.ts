@@ -28,6 +28,8 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { sendInboundMessagePush } from '@/lib/push/web-push'
+import type { NotifiableMessage } from '@/lib/notifications/browser-notify'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -796,6 +798,24 @@ async function processMessage(
     )
     return
   }
+
+  // Phone / installed-app notification (Web Push) for every subscribed
+  // device of the account. Placed right after the idempotency boundary
+  // so a replayed delivery never rings twice, and before the slower
+  // flow / automation / AI work so the alert arrives quickly. Awaited
+  // because we're inside `after()`; the helper never throws.
+  await sendInboundMessagePush({
+    accountId,
+    conversationId: conversation.id,
+    message: {
+      id: insertedRows[0].id,
+      conversation_id: conversation.id,
+      sender_type: 'customer',
+      content_type: contentType as NotifiableMessage['content_type'],
+      content_text: contentText,
+    },
+    contact: contactRecord,
+  })
 
   const isFirstInboundMessage = await claimFirstInboundMessage(
     supabaseAdmin(),

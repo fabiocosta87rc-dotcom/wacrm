@@ -13,6 +13,8 @@ const tablesWithoutDomainData = new Set([
   "profiles",
   "account_invitations",
   "member_presence",
+  // Per-device Web Push endpoints: no business data, re-created on the next subscribe.
+  "push_subscriptions",
   "pending_message_statuses",
 ]);
 

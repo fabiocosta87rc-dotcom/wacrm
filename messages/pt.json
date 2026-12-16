@@ -2120,6 +2120,26 @@
       "title": "Login e segurança",
       "description": "Altere sua senha e saia dos seus dispositivos. Isso mantém sua conta segura."
     },
+    "pushNotifications": {
+      "title": "Notificações no telefone",
+      "description": "Receba uma notificação neste telefone ou computador para cada nova mensagem de cliente, mesmo com o app fechado. Ative em cada dispositivo que usar.",
+      "toggleLabel": "Avisar este dispositivo sobre novas mensagens",
+      "toggleDesc": "Funciona mesmo com o app fechado.",
+      "installTitle": "No iPhone, instale o app primeiro:",
+      "installStep1": "Abra esta página no Safari e toque no botão Compartilhar.",
+      "installStep2": "Escolha \"Adicionar à Tela de Início\" e abra o CRM pelo novo ícone.",
+      "installStep3": "Volte às Configurações e ative as notificações aqui.",
+      "unsupported": "Este navegador não suporta notificações push.",
+      "statusDenied": "As notificações estão bloqueadas",
+      "deniedHint": "Permita as notificações deste site nas configurações do navegador ou do telefone e recarregue a página.",
+      "notConfigured": "As notificações push ainda não estão configuradas no servidor (faltam as chaves VAPID).",
+      "error": "Algo deu errado. Tente novamente.",
+      "enabledToast": "Notificações ativadas neste dispositivo",
+      "sendTest": "Enviar notificação de teste",
+      "testSent": "Teste enviado: deve chegar em alguns segundos",
+      "testTitle": "Notificação de teste",
+      "testBody": "As notificações estão funcionando. Novas mensagens de clientes aparecerão assim."
+    },
     "browserNotifications": {
       "title": "Notificações do navegador",
       "description": "Receba um alerta na área de trabalho para cada nova mensagem de cliente, mesmo quando estiver em outra página. Salvo neste dispositivo.",
