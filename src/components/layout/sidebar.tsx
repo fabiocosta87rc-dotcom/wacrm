@@ -193,7 +193,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             <img src="/icons/logo-epilexpress.png" alt="EpilExpress" className="h-8 w-auto shrink-0 dark:hidden" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icons/logo-epilexpress-scuro.png" alt="EpilExpress" className="hidden h-8 w-auto shrink-0 dark:block" />
-            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-primary">
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold tracking-wide text-primary">
               CRM
             </span>
           </Link>
@@ -259,7 +259,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showNotificationBadge && (
                       <span
                         aria-label={t("unreadNotifications", { count: unreadNotifications })}
-                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground"
                       >
                         {unreadNotifications > 9 ? "9+" : unreadNotifications}
                       </span>
@@ -322,7 +322,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                   const Icon = meta.icon;
                   return (
                     <span
-                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${meta.className}`}
+                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider ${meta.className}`}
                     >
                       <Icon className="size-3" />
                       {t(meta.labelKey as string)}

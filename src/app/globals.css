@@ -243,3 +243,10 @@ html[data-theme="rose"] {
     @apply font-sans;
   }
 }
+/* Phones and small tablets: a larger base size (everything is in rem),
+   so lists and buttons are readable at arm's length. Desktop unchanged. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  html {
+    font-size: 112.5%;
+  }
+}

@@ -70,6 +70,26 @@ export const viewport: Viewport = {
 // browser can run as a single <script>. Knowledge of valid ids is
 // sourced from the THEME_IDS / MODES constants so adding one doesn't
 // silently break the boot path.
+// Phones with Chrome "Desktop site" on (Samsung large screens, or a user
+// toggle — it also applies inside the Android app) lay the page out 980px
+// wide and ignore the viewport meta, so every text renders tiny. Detect a
+// touch device whose layout viewport is much wider than its screen and
+// scale the root back to the real width. No effect anywhere else.
+const PHONE_DESKTOP_MODE_SCRIPT = `
+(function(){
+  function fit(){
+    try{
+      var d=document.documentElement, s=screen.width, w=window.innerWidth;
+      if(navigator.maxTouchPoints>0 && s>0 && s<900 && w>s*1.25){
+        d.style.zoom=String(Math.round(w/s*100)/100);
+      } else if(d.style.zoom){ d.style.zoom=""; }
+    }catch(e){}
+  }
+  fit();
+  window.addEventListener("orientationchange",function(){ setTimeout(fit,300); });
+})();
+`;
+
 const THEME_BOOT_SCRIPT = `
 (function(){
   var d = document.documentElement;
@@ -120,6 +140,11 @@ export default async function RootLayout({
           id="theme-boot"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }}
+        />
+        <Script
+          id="phone-desktop-mode-fit"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: PHONE_DESKTOP_MODE_SCRIPT }}
         />
       </head>
       <body className="min-h-full bg-background text-foreground font-sans">
