@@ -190,7 +190,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label={t("title")}>
             {/* Brand logo (transparent PNG, shown directly on the background). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/logo-epilexpress.png" alt="EpilExpress" className="h-8 w-auto shrink-0" />
+            <img src="/icons/logo-epilexpress.png" alt="EpilExpress" className="h-8 w-auto shrink-0 dark:hidden" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/logo-epilexpress-scuro.png" alt="EpilExpress" className="hidden h-8 w-auto shrink-0 dark:block" />
             <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-primary">
               CRM
             </span>
