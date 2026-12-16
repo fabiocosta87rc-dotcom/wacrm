@@ -445,7 +445,26 @@ export async function sendMessageToConversation(
     const message =
       err instanceof Error ? err.message : 'Unknown Meta API error';
     console.error('[send-message] Meta send failed for all variants:', message);
-    throw new SendMessageError('meta_error', `Meta API error: ${message}`, 502);
+    // Keep Meta's code, subcode, detail text and trace id next to the
+    // message: "does not have permission" alone cannot be diagnosed.
+    const e = (typeof err === 'object' && err !== null ? err : {}) as {
+      code?: number | null;
+      subcode?: number | null;
+      details?: string | null;
+      fbtraceId?: string | null;
+    };
+    const extra = [
+      typeof e.code === 'number'
+        ? `#${e.code}${typeof e.subcode === 'number' ? `/${e.subcode}` : ''}`
+        : null,
+      e.details || null,
+      e.fbtraceId ? `trace ${e.fbtraceId}` : null,
+    ].filter(Boolean);
+    throw new SendMessageError(
+      'meta_error',
+      `Meta API error: ${message}${extra.length ? ` [${extra.join(' · ')}]` : ''}`,
+      502
+    );
   }
 
   if (hasValidPhone && workingPhone !== sanitizedPhone) {

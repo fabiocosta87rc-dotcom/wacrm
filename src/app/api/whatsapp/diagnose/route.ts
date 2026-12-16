@@ -102,6 +102,18 @@ export async function GET() {
         waba ? graph(`${waba}/subscribed_apps`, token) : null,
       ])
 
+    // Who may act on the WhatsApp account: a system user that can read the
+    // number but lacks the messaging task is refused on send with error #10.
+    const ownerId =
+      wabaOwner && wabaOwner.ok
+        ? ((wabaOwner.data as { owner_business_info?: { id?: string } } | null)?.owner_business_info?.id ?? null)
+        : null
+    const [assignedUsers, wabaPhones, me] = await Promise.all([
+      waba && ownerId ? graph(`${waba}/assigned_users?business=${ownerId}&fields=id,name,tasks`, token) : null,
+      waba ? graph(`${waba}/phone_numbers?fields=id,display_phone_number,status,platform_type,code_verification_status`, token) : null,
+      graph('me?fields=id,name', token),
+    ])
+
     return NextResponse.json(
       {
         state: config.status,
@@ -121,6 +133,9 @@ export async function GET() {
         wabaOwner,
         wabaHealth,
         subscribedApps: subscribed,
+        assignedUsers,
+        wabaPhones,
+        me,
       },
       { headers: NO_STORE },
     )
