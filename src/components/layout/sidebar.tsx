@@ -9,18 +9,18 @@ import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
+  BookUser,
   Bot,
   Crown,
-  GitBranch,
   LayoutDashboard,
+  Handshake,
   LogOut,
-  MessageSquare,
-  Radio,
+  Megaphone,
+  MessageCircle,
   Settings,
   Shield,
   User,
   UserCog,
-  Users,
   UsersRound,
   Workflow,
   X,
@@ -91,11 +91,11 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+  { href: "/inbox", labelKey: "inbox", icon: MessageCircle },
   { href: "/notifications", labelKey: "notifications", icon: Bell },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
+  { href: "/contacts", labelKey: "contacts", icon: BookUser },
+  { href: "/pipelines", labelKey: "pipelines", icon: Handshake },
+  { href: "/broadcasts", labelKey: "broadcasts", icon: Megaphone },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
@@ -187,12 +187,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <MessageSquare className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-semibold text-foreground">
-              {t("title")}
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label={t("title")}>
+            {/* Brand logo (transparent PNG, shown directly on the background). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/logo-epilexpress.png" alt="EpilExpress" className="h-8 w-auto shrink-0" />
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-primary">
+              CRM
             </span>
           </Link>
           <button
