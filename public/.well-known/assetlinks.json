@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "it.epilexpress.crm",
+      "sha256_cert_fingerprints": [
+        "7F:E9:E4:6F:F8:3A:96:41:BA:41:C7:F6:89:FA:C5:E8:5D:90:A9:E0:86:DD:21:EA:FD:5A:4B:CB:EC:64:BF:AE"
+      ]
+    }
+  }
+]
