@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Installa CRM EpilExpress</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 0; padding: 20px; background: #f6f5fb; color: #1d1b26; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  button { font: inherit; font-weight: 600; width: 100%; padding: 16px; border: 0; border-radius: 12px; background: #7c3aed; color: #fff; margin: 12px 0; }
+  button[disabled] { background: #b9b4c9; }
+  ul { list-style: none; padding: 0; margin: 16px 0; }
+  li { background: #fff; border-radius: 10px; padding: 10px 12px; margin: 6px 0; word-break: break-word; }
+  .ok::before { content: "✅ "; } .ko::before { content: "❌ "; } .info::before { content: "ℹ️ "; }
+  #esito { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Installa il CRM sul telefono</h1>
+<p id="esito">Controllo in corso…</p>
+<button id="installa" disabled>Installa l'app</button>
+<ul id="lista"></ul>
+<script>
+(function () {
+  var lista = document.getElementById('lista');
+  var btn = document.getElementById('installa');
+  var esito = document.getElementById('esito');
+  var evento = null;
+  function riga(cls, testo) { var li = document.createElement('li'); li.className = cls; li.textContent = testo; lista.appendChild(li); }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    evento = e;
+    btn.disabled = false;
+    esito.textContent = 'Il telefono può installare l’app: tocca il pulsante viola.';
+    riga('ok', 'Chrome dice: app installabile');
+  });
+  window.addEventListener('appinstalled', function () {
+    esito.textContent = 'App installata. Aprila dall’icona CRM sulla schermata Home.';
+    btn.disabled = true;
+  });
+  btn.addEventListener('click', function () {
+    if (!evento) return;
+    evento.prompt();
+    evento.userChoice.then(function (c) { riga('info', 'Scelta: ' + c.outcome); });
+  });
+
+  var standalone = matchMedia('(display-mode: standalone)').matches;
+  riga(standalone ? 'ok' : 'info', standalone ? 'Stai già usando l’app installata' : 'Pagina aperta nel browser');
+  riga('info', navigator.userAgent);
+  riga('serviceWorker' in navigator ? 'ok' : 'ko', 'Service worker supportato');
+  riga('PushManager' in window ? 'ok' : 'ko', 'Notifiche push supportate');
+
+  fetch('/manifest.webmanifest', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
+    riga('ok', 'Manifest letto: ' + m.name);
+    return Promise.all(m.icons.map(function (i) {
+      return fetch(i.src, { cache: 'no-store' }).then(function (r) { riga(r.ok ? 'ok' : 'ko', 'Icona ' + i.sizes + ': ' + r.status); });
+    }));
+  }).catch(function (e) { riga('ko', 'Manifest non leggibile: ' + e); });
+
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(function (s) {
+      var mb = Math.round((s.quota || 0) / 1048576);
+      riga(mb < 200 ? 'ko' : 'ok', 'Spazio disponibile: ' + mb + ' MB' + (mb < 200 ? ' (forse scheda in incognito: lì non si installa)' : ''));
+    });
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').then(function () { riga('ok', 'Service worker registrato'); })
+      .catch(function (e) { riga('ko', 'Service worker: ' + e); });
+  }
+  setTimeout(function () {
+    if (!evento && !standalone) {
+      esito.textContent = 'Chrome non ha proposto l’installazione. Mandami uno screenshot di questa pagina.';
+    }
+  }, 6000);
+})();
+</script>
+</body>
+</html>
