@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
+import { WhatsAppVerifyNumber } from './whatsapp-verify-number';
 import {
   Accordion,
   AccordionItem,
@@ -842,6 +843,8 @@ export function WhatsAppConfig() {
             </div>
           </CardContent>
         </Card>
+
+        {config ? <WhatsAppVerifyNumber disabled={!canEditSettings} /> : null}
 
         {/* Webhook URL */}
         <Card>

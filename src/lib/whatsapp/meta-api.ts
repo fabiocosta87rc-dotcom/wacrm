@@ -1397,3 +1397,44 @@ export async function openMediaStream(args: DownloadMediaArgs): Promise<MediaStr
     contentLength: response.headers.has('content-encoding') ? null : declared,
   }
 }
+
+export type VerificationCodeMethod = 'SMS' | 'VOICE'
+
+/**
+ * Ask Meta to send a verification code to the business number (SMS or
+ * voice call). Needed when /register answers 133006 ("re-verification
+ * needed"), e.g. after a solution partner deregistered the number.
+ */
+export async function requestVerificationCode(args: {
+  phoneNumberId: string
+  accessToken: string
+  method: VerificationCodeMethod
+  language?: string
+}): Promise<void> {
+  const { phoneNumberId, accessToken, method, language = 'it' } = args
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/request_code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ code_method: method, language }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+}
+
+/** Confirm the code received by SMS or voice call. */
+export async function submitVerificationCode(args: {
+  phoneNumberId: string
+  accessToken: string
+  code: string
+}): Promise<void> {
+  const { phoneNumberId, accessToken, code } = args
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/verify_code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ code }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+}
