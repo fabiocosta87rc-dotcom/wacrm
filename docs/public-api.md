@@ -258,6 +258,20 @@ buckets are private, so fetch it from your deployment with the same
 is a `302` redirect to a signed Supabase Storage URL that expires after
 15 minutes. Media belonging to another account returns `404`.
 
+### `GET /api/v1/templates`
+
+Approved message templates, newest first. Scope: `broadcasts:send`.
+Use it to pick a `template_name` for `POST /api/v1/broadcasts`.
+`param_count` is the number of distinct `{{n}}` placeholders in the body:
+send that many positional `params` per recipient. `header_media` is
+`true` when the template has a stored media header the CRM can attach.
+
+```json
+{ "data": [ { "name": "promo_july", "language": "it", "category": "Marketing",
+  "header_type": null, "header_media": false, "body_text": "Ciao {{1}}…",
+  "footer_text": "", "buttons": ["Prenota"], "param_count": 1 } ] }
+```
+
 ### `POST /api/v1/broadcasts`
 
 Launch a template broadcast to a list of recipients. Scope:
