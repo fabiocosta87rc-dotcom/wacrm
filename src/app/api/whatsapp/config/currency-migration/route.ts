@@ -20,8 +20,12 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
  * current currency (e.g. a USD account left behind by a former partner).
  * The card on the new account is added by the owner in Business Suite.
  */
+// The Currency Migration API is documented on v23.0; older versions
+// reject GET /<migration_id> with error 100/33.
+const MIGRATION_API_VERSION = 'v23.0'
+
 async function graph(path: string, token: string, init?: RequestInit) {
-  const res = await fetch(`${metaApiBase()}/${path}`, {
+  const res = await fetch(`${metaApiBase(MIGRATION_API_VERSION)}/${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -79,6 +83,14 @@ export async function POST(request: Request) {
       })
     } else if (body.action === 'status' && migrationId) {
       result = await graph(migrationId, token)
+    } else if (body.action === 'templates') {
+      const target =
+        typeof body.migration_id === 'string' && /^\d+$/.test(body.migration_id) ? body.migration_id : config.waba_id
+      result = await graph(`${target}/message_templates?fields=name,status,language&limit=200`, token)
+      if (result.ok && Array.isArray(result.data?.data)) {
+        const rows = result.data.data as Array<{ name: string; status: string; language: string }>
+        result = { ...result, data: { count: rows.length, templates: rows.map((r) => `${r.name}/${r.language}/${r.status}`) } }
+      }
     } else if (body.action === 'complete' && migrationId) {
       result = await graph(`${migrationId}/resume_migration`, token, { method: 'POST' })
     } else {

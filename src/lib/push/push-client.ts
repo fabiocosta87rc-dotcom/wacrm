@@ -48,11 +48,22 @@ function writePushEnabledFlag(on: boolean) {
   }
 }
 
+/** Rejects after ms, so a stuck browser API cannot spin the UI forever. */
+function withTimeout<T>(p: Promise<T>, ms: number, step: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error(`[push] timeout: ${step}`)), ms)
+    p.then(
+      (v) => { clearTimeout(id); resolve(v) },
+      (e) => { clearTimeout(id); reject(e) },
+    )
+  })
+}
+
 export async function registerPushWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
   try {
     await navigator.serviceWorker.register('/sw.js', { scope: '/' })
-    return await navigator.serviceWorker.ready
+    return await withTimeout(navigator.serviceWorker.ready, 15000, 'service worker ready')
   } catch (err) {
     console.error('[push] service worker registration failed:', err)
     return null
@@ -85,12 +96,22 @@ export async function enablePush(): Promise<EnableResult> {
 
   const reg = await registerPushWorker()
   if (!reg) return 'error'
-  let sub = await reg.pushManager.getSubscription()
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    })
+  let sub: PushSubscription | null
+  try {
+    sub = await withTimeout(reg.pushManager.getSubscription(), 15000, 'getSubscription')
+    if (!sub) {
+      sub = await withTimeout(
+        reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        }),
+        20000,
+        'pushManager.subscribe',
+      )
+    }
+  } catch (err) {
+    console.error('[push] subscribe failed:', err)
+    return 'error'
   }
   const save = await fetch('/api/push/subscribe', {
     method: 'POST',
