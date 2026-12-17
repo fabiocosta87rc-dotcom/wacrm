@@ -231,7 +231,27 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token, pin } = body
+    const { phone_number_id, waba_id, verify_token, pin } = body
+    let access_token: string | undefined =
+      typeof body.access_token === 'string' && body.access_token.trim() ? body.access_token.trim() : undefined
+
+    // No token in the form: reuse the one already stored for this same
+    // number, so re-registering with a new PIN does not force the owner
+    // to paste the token again (the form never shows it back).
+    if (!access_token && phone_number_id) {
+      const { data: stored } = await supabase
+        .from('whatsapp_config')
+        .select('access_token, phone_number_id')
+        .eq('account_id', accountId)
+        .maybeSingle()
+      if (stored?.access_token && stored.phone_number_id === phone_number_id) {
+        try {
+          access_token = decrypt(stored.access_token)
+        } catch {
+          access_token = undefined
+        }
+      }
+    }
 
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
