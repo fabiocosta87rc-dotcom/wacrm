@@ -18,6 +18,7 @@ import {
   disablePush,
   enablePush,
   getCurrentPushSubscription,
+  getLastPushError,
   isPushSupported,
   needsInstallForPush,
   sendTestPush,
@@ -79,11 +80,15 @@ export function PushNotificationsCard({ className }: { className?: string }) {
       } else if (result === 'unsupported') {
         toast.error(t('unsupported'));
       } else {
-        toast.error(t('error'));
+        const detail = getLastPushError();
+        toast.error(t('error'), detail ? { description: detail, duration: 15000 } : undefined);
       }
     } catch (err) {
       console.error('[push] toggle failed:', err);
-      toast.error(t('error'));
+      toast.error(t('error'), {
+        description: err instanceof Error ? err.message : String(err),
+        duration: 15000,
+      });
     } finally {
       setBusy(false);
     }

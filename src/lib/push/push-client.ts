@@ -59,13 +59,24 @@ function withTimeout<T>(p: Promise<T>, ms: number, step: string): Promise<T> {
   })
 }
 
+/** Last failing step of enablePush, shown on screen so a phone can be diagnosed without a console. */
+let lastPushError = ''
+export function getLastPushError(): string {
+  return lastPushError
+}
+function failStep(step: string, err?: unknown): void {
+  const msg = err instanceof Error ? err.message : err ? String(err) : ''
+  lastPushError = msg ? `${step}: ${msg}` : step
+  console.error('[push]', lastPushError)
+}
+
 export async function registerPushWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
   try {
-    await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    await withTimeout(navigator.serviceWorker.register('/sw.js', { scope: '/' }), 15000, 'service worker register')
     return await withTimeout(navigator.serviceWorker.ready, 15000, 'service worker ready')
   } catch (err) {
-    console.error('[push] service worker registration failed:', err)
+    failStep('registrazione service worker', err)
     return null
   }
 }
@@ -73,7 +84,13 @@ export async function registerPushWorker(): Promise<ServiceWorkerRegistration | 
 export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
   const reg = await registerPushWorker()
   if (!reg) return null
-  const sub = await reg.pushManager.getSubscription()
+  let sub: PushSubscription | null = null
+  try {
+    sub = await withTimeout(reg.pushManager.getSubscription(), 15000, 'getSubscription')
+  } catch (err) {
+    failStep('lettura iscrizione', err)
+    return null
+  }
   writePushEnabledFlag(Boolean(sub))
   return sub
 }
@@ -84,13 +101,30 @@ export async function enablePush(): Promise<EnableResult> {
   if (!isPushSupported()) return 'unsupported'
   // Ask first, before any await on the network: iOS only shows the
   // prompt while the tap that triggered it is still "fresh".
-  const permission = await Notification.requestPermission()
+  lastPushError = ''
+  // Already granted (e.g. an Android app that delegates notifications):
+  // skip the prompt, which in some Android web-app shells never resolves.
+  let permission: NotificationPermission = Notification.permission
+  if (permission !== 'granted') {
+    try {
+      permission = await withTimeout(Notification.requestPermission(), 30000, 'nessuna risposta')
+    } catch (err) {
+      failStep('richiesta permesso', err)
+      return 'error'
+    }
+  }
   if (permission === 'denied') return 'denied'
   // Prompt dismissed without an answer: not blocked, just not enabled.
-  if (permission !== 'granted') return 'error'
+  if (permission !== 'granted') {
+    failStep(`permesso «${permission}»`)
+    return 'error'
+  }
 
   const keyRes = await fetch('/api/push/subscribe', { credentials: 'include' })
-  if (!keyRes.ok) return 'error'
+  if (!keyRes.ok) {
+    failStep(`chiave server (HTTP ${keyRes.status})`)
+    return 'error'
+  }
   const { publicKey } = (await keyRes.json()) as { publicKey: string | null }
   if (!publicKey) return 'not-configured'
 
@@ -110,7 +144,7 @@ export async function enablePush(): Promise<EnableResult> {
       )
     }
   } catch (err) {
-    console.error('[push] subscribe failed:', err)
+    failStep('iscrizione push', err)
     return 'error'
   }
   const save = await fetch('/api/push/subscribe', {
@@ -119,7 +153,10 @@ export async function enablePush(): Promise<EnableResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ subscription: sub.toJSON() }),
   })
-  if (!save.ok) return 'error'
+  if (!save.ok) {
+    failStep(`salvataggio sul server (HTTP ${save.status})`)
+    return 'error'
+  }
   writePushEnabledFlag(true)
   return 'ok'
 }
