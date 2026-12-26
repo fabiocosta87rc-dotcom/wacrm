@@ -424,7 +424,23 @@ describe('countAudience', () => {
   it('counts "all" with a head request', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(2812) });
     expect(await countAudience(db, { type: 'all' })).toBe(2812);
-    expect(requests).toEqual([{ table: 'contacts', inValues: 0, head: true }]);
+    expect(requests.filter((r) => r.table === 'contacts')).toEqual([
+      { table: 'contacts', inValues: 0, head: true },
+    ]);
+  });
+
+  it('keeps «B2B» contacts out of "all", but not out of their own tag', async () => {
+    const all = contacts(5);
+    const { db } = cappedPostgrest({
+      contacts: all,
+      tags: [{ id: 'b2b', name: 'B2B' }, { id: 'vip', name: 'VIP' }],
+      contact_tags: [
+        { contact_id: all[0].id, tag_id: 'b2b' },
+        { contact_id: all[1].id, tag_id: 'vip' },
+      ],
+    });
+    expect(await countAudience(db, { type: 'all' })).toBe(4);
+    expect(await countAudience(db, { type: 'tags', tagIds: ['b2b'] })).toBe(1);
   });
 
   it('subtracts a large exclude list from "all"', async () => {

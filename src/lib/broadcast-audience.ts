@@ -146,10 +146,16 @@ async function fetchExcludedIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string>> {
-  if (!audience.excludeTagIds || audience.excludeTagIds.length === 0) {
-    return new Set();
+  const tagIds = new Set(audience.excludeTagIds ?? []);
+  // Contacts tagged «B2B» (centres, partners, agent candidates) are not
+  // beauty-centre customers: they stay out of the broad audiences and are
+  // reached only by picking the tag, or a CSV, on purpose.
+  if (audience.type === 'all' || audience.type === 'custom_field') {
+    const { data, error } = await db.from('tags').select('id').ilike('name', 'b2b');
+    if (error) throw new Error(`Failed to fetch tags: ${error.message}`);
+    for (const tag of data ?? []) tagIds.add(tag.id);
   }
-  return fetchTaggedContactIds(db, audience.excludeTagIds);
+  return tagIds.size === 0 ? new Set() : fetchTaggedContactIds(db, [...tagIds]);
 }
 
 function hasCustomFieldFilter(

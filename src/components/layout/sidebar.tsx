@@ -11,6 +11,7 @@ import {
   Bell,
   BookUser,
   Bot,
+  Building2,
   Crown,
   LayoutDashboard,
   Handshake,
@@ -26,7 +27,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { AccountRole } from "@/lib/auth/roles";
+import { hasMinRole, type AccountRole } from "@/lib/auth/roles";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -87,6 +88,8 @@ interface NavItem {
    * Purely informational — doesn't affect routing or access.
    */
   beta?: boolean;
+  /** Shown to admins and the owner only (the data is protected by RLS). */
+  adminOnly?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -95,6 +98,7 @@ const navItems: NavItem[] = [
   { href: "/notifications", labelKey: "notifications", icon: Bell },
   { href: "/contacts", labelKey: "contacts", icon: BookUser },
   { href: "/pipelines", labelKey: "pipelines", icon: Handshake },
+  { href: "/b2b", labelKey: "b2b", icon: Building2, adminOnly: true },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Megaphone },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
@@ -117,6 +121,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const isAdmin = !profileLoading && !!accountRole && hasMinRole(accountRole, "admin");
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -210,7 +215,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => !item.adminOnly || isAdmin).map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));
