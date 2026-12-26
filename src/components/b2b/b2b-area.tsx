@@ -37,7 +37,14 @@ const euro = (n: number) =>
 const day = (iso: string) => iso.split("-").reverse().join("/");
 
 export function B2bArea() {
-  const { profileLoading } = useAuth();
+  const { profileLoading, account } = useAuth();
+  if (!profileLoading && !account?.b2b_enabled) {
+    return (
+      <p className="text-muted-foreground">
+        L&apos;area B2B si trova nel CRM Marketing e B2B, non in quello dei centri.
+      </p>
+    );
+  }
   return (
     <RequireRole
       min="admin"
