@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import nextConfig from "../next.config";
+import type { NextConfig } from "next";
+import * as configModule from "../next.config";
+
+// Hostinger builds with a generated next.config.ts that uses `module.exports`,
+// so a default import would fail type checking there.
+const nextConfig = (configModule as unknown as { default: NextConfig }).default;
 
 async function cacheControlFor(pathname: string) {
   const rules = (await nextConfig.headers?.()) ?? [];
