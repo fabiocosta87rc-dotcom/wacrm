@@ -10,6 +10,7 @@ import {
   requestVerificationCode,
   submitVerificationCode,
 } from '@/lib/whatsapp/meta-api'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 
@@ -23,7 +24,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin')
+    const { accountId, userId } = await requireRole('admin')
 
     const limit = checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       code?: unknown
     }
 
-    const { data: config } = await supabase
+    const { data: config } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('access_token, phone_number_id')
       .eq('account_id', accountId)

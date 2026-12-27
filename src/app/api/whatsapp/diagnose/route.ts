@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { metaApiBase } from '@/lib/whatsapp/meta-version'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -64,12 +65,12 @@ async function graph(path: string, accessToken: string): Promise<GraphResult> {
 
 export async function GET() {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin')
+    const { accountId, userId } = await requireRole('admin')
 
     const limit = checkRateLimit(`whatsapp-diagnose:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
 
-    const { data: config } = await supabase
+    const { data: config } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('phone_number_id, waba_id, access_token, status, registered_at, subscribed_apps_at')
       .eq('account_id', accountId)
