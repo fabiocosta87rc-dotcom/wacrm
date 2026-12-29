@@ -183,7 +183,7 @@ function MessageContent({
   switch (message.content_type) {
     case "text":
       return (
-        <p className="whitespace-pre-wrap break-words text-sm">
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm">
           <LinkifyText text={message.content_text ?? ""} isAgent={isAgent} />
         </p>
       );
@@ -197,7 +197,7 @@ function MessageContent({
             <MediaUnavailable label={t("photo")} t={t} />
           )}
           {message.content_text && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+            <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm">
               <LinkifyText text={message.content_text} isAgent={isAgent} />
             </p>
           )}
@@ -213,7 +213,7 @@ function MessageContent({
             <MediaUnavailable label={t("video")} t={t} />
           )}
           {message.content_text && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+            <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm">
               <LinkifyText text={message.content_text} isAgent={isAgent} />
             </p>
           )}
@@ -263,7 +263,7 @@ function MessageContent({
             <TemplateHeader header={view.header} message={message} t={t} />
           )}
           {message.content_text ? (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+            <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm">
               <LinkifyText text={message.content_text} isAgent={isAgent} />
             </p>
           ) : (
@@ -341,7 +341,7 @@ function MessageContent({
               <CornerDownLeft className="h-3 w-3" />
               {t("buttonReply")}
             </span>
-            <p className="whitespace-pre-wrap break-words text-sm">
+            <p className="whitespace-pre-wrap wrap-anywhere text-sm">
               <LinkifyText
                 text={message.content_text || t("interactiveReply")}
                 isAgent={isAgent}
@@ -351,7 +351,7 @@ function MessageContent({
         );
       }
       return (
-        <p className="whitespace-pre-wrap break-words text-sm">
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm">
           <LinkifyText
             text={message.content_text || t("interactiveReply")}
             isAgent={isAgent}
@@ -362,7 +362,7 @@ function MessageContent({
 
     default:
       return (
-        <p className="whitespace-pre-wrap break-words text-sm">
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm">
           <LinkifyText
             text={message.content_text || t("unsupported")}
             isAgent={isAgent}
@@ -397,7 +397,7 @@ export function MessageBubble({
     >
       <div
         className={cn(
-          "wa-bubble relative rounded-lg px-2.5 pb-1 pt-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]",
+          "wa-bubble relative min-w-0 max-w-full rounded-lg [overflow-wrap:anywhere] px-2.5 pb-1 pt-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]",
           isAgent ? "rounded-tr-none bg-wa-out" : "rounded-tl-none bg-wa-in",
         )}
       >
