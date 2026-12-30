@@ -42,7 +42,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profilo",
     "menuSettings": "Impostazioni",
-    "menuSignOut": "Esci"
+    "menuSignOut": "Esci",
+    "email": "Email"
   },
   "Header": {
     "dashboard": "Riepilogo",
@@ -60,7 +61,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profilo",
     "menuSettings": "Impostazioni",
-    "menuSignOut": "Esci"
+    "menuSignOut": "Esci",
+    "email": "Email"
   },
   "ModeToggle": {
     "switchMode": "Passa alla modalità {mode}"

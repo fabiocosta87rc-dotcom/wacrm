@@ -41,6 +41,11 @@ Please install this update soon.
 
 ### Added
 
+- **Email campaigns through Amazon SES** (`/email`, admins only): CSV import,
+  test send, pause and resume, one-click unsubscribe, bounce and complaint
+  tracking that pauses a campaign by itself. Needs
+  `supabase/migrations/079_email_marketing.sql` before the new code starts and
+  the `SES_*` variables in `.env.example`.
 - **Block or mark as spam** from the chat menu, with undo. Needs
   `supabase/migrations/078_contact_block_and_opt_out.sql`, which must be
   applied **before** the new code starts.

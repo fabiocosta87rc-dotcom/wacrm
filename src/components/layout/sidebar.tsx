@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   Handshake,
   LogOut,
+  Mail,
   Megaphone,
   MessageCircle,
   Settings,
@@ -91,6 +92,7 @@ interface NavItem {
   beta?: boolean;
   /** B2B workspace only, for admins and the owner (the data is protected by RLS). */
   b2bOnly?: boolean;
+  adminOnly?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -101,6 +103,7 @@ const navItems: NavItem[] = [
   { href: "/pipelines", labelKey: "pipelines", icon: Handshake },
   { href: "/b2b", labelKey: "b2b", icon: Building2, b2bOnly: true },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Megaphone },
+  { href: "/email", labelKey: "email", icon: Mail, adminOnly: true },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
@@ -122,8 +125,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const showB2b =
-    !profileLoading && !!account?.b2b_enabled && !!accountRole && hasMinRole(accountRole, "admin");
+  const isAdmin = !profileLoading && !!accountRole && hasMinRole(accountRole, "admin");
+  const showB2b = isAdmin && !!account?.b2b_enabled;
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -219,7 +222,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.filter((item) => !item.b2bOnly || showB2b).map((item) => {
+            {navItems.filter((item) => (!item.b2bOnly || showB2b) && (!item.adminOnly || isAdmin)).map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));
