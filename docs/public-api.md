@@ -213,6 +213,10 @@ absent ones are omitted. `referral_received_at` is when that message
 was sent. Both are `null` for contacts that did not arrive through a
 referral, and both are read-only.
 
+`opted_out_at` is set when the customer sent STOP and `blocked_at` when the
+team blocked them (otherwise `null`). Sends to them are refused with 403;
+after a STOP only appointment reminders (Utility templates) still go out.
+
 ### `POST /api/v1/contacts`
 
 Create a contact. Scope: `contacts:write`. `phone` (E.164, leading `+`

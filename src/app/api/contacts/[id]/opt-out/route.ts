@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { syncOptOutToBrevo } from '@/lib/contacts/brevo-opt-out';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');
@@ -18,7 +19,7 @@ async function setOptOut(
       .update(patch)
       .eq('id', id)
       .eq('account_id', ctx.accountId)
-      .select('id');
+      .select('phone');
     if (error) throw error;
     if (!data?.length) {
       return NextResponse.json(
@@ -26,6 +27,7 @@ async function setOptOut(
         { status: 404 }
       );
     }
+    if (optedOutAt) await syncOptOutToBrevo(data[0].phone);
     return NextResponse.json({ contact: patch });
   } catch (error) {
     return toErrorResponse(error);

@@ -1,3 +1,4 @@
+import { isAppointmentReminder } from '@/lib/contacts/suppression'
 import { sendTextMessage, sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import {
@@ -115,8 +116,6 @@ type SendInput =
 async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
 
-  const recipient = await resolveEngineRecipient(db, input)
-
   const { data: config, error: configErr } = await db
     .from('whatsapp_config')
     .select('*')
@@ -141,6 +140,12 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
           )
         ).row
       : null
+
+  const recipient = await resolveEngineRecipient(
+    db,
+    input,
+    isAppointmentReminder(templateRow),
+  )
 
   const attempt = async (phone: string): Promise<string> => {
     if (input.kind === 'template') {

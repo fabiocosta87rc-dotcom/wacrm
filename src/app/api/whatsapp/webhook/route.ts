@@ -16,6 +16,7 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import { syncOptOutToBrevo } from '@/lib/contacts/brevo-opt-out'
 import { isOptOutMessage } from '@/lib/contacts/opt-out'
 import { getT } from '@/lib/i18n/translate'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
@@ -670,6 +671,7 @@ async function trackOptOut(
     .is('opted_out_at', null)
     .select('id')
   if (error) console.error('[webhook] saving opt-out failed:', error.message)
+  await syncOptOutToBrevo(contact.phone)
   return true
 }
 

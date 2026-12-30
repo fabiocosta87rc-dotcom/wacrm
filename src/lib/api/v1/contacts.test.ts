@@ -48,6 +48,8 @@ describe('serializeContact', () => {
       tags: [{ id: 't1', name: 'vip', color: '#fff' }],
       referral_source: null,
       referral_received_at: null,
+      opted_out_at: null,
+      blocked_at: null,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-02T00:00:00Z',
     });

@@ -34,6 +34,7 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
+import { isAppointmentReminder } from '@/lib/contacts/suppression';
 import { getT } from '@/lib/i18n/translate';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
@@ -244,15 +245,6 @@ export async function sendMessageToConversation(
   if (contact?.blocked_at) {
     throw new SendMessageError('contact_blocked', t('contacts.blocked'), 403);
   }
-  // After a STOP a person may still answer inside the chat, but templates
-  // and public-API sends (no `senderId`) are exactly what they refused.
-  if (contact?.opted_out_at && (messageType === 'template' || !senderId)) {
-    throw new SendMessageError(
-      'contact_opted_out',
-      t('contacts.optedOut'),
-      403
-    );
-  }
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted
@@ -357,6 +349,21 @@ export async function sendMessageToConversation(
     }
     templateRow = resolved.row;
     sendLanguage = resolved.language;
+  }
+
+  // After a STOP a person may still answer inside the chat, but templates
+  // and public-API sends (no `senderId`) are exactly what they refused.
+  // Appointment reminders still go out.
+  if (
+    contact?.opted_out_at &&
+    (messageType === 'template' || !senderId) &&
+    !isAppointmentReminder(templateRow)
+  ) {
+    throw new SendMessageError(
+      'contact_opted_out',
+      t('contacts.optedOut'),
+      403
+    );
   }
 
   const attempt = async (phone: string): Promise<string> => {

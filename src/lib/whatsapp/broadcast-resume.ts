@@ -21,7 +21,11 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 import { BroadcastError, type BroadcastPlan } from '@/lib/whatsapp/broadcast-core';
 import { DELIVERY_LOCK_STALE_MS } from '@/lib/whatsapp/broadcast-delivery-lease';
-import { isSuppressed, type SuppressionFields } from '@/lib/contacts/suppression';
+import {
+  isAppointmentReminder,
+  isSuppressed,
+  type SuppressionFields,
+} from '@/lib/contacts/suppression';
 import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
@@ -160,6 +164,22 @@ export async function planBroadcastResume(
     throw new BroadcastError('not_found', 'Broadcast not found', 404);
   }
 
+  const resolvedTemplate = await resolveTemplateRow(
+    db,
+    accountId,
+    broadcast.template_name,
+    broadcast.template_language
+  );
+  if (resolvedTemplate.malformed) {
+    throw new BroadcastError(
+      'template_malformed',
+      'Template row is malformed locally — run "Sync from Meta" in Settings to repair it before resuming.',
+      500
+    );
+  }
+
+  const reminder = isAppointmentReminder(resolvedTemplate.row);
+
   const statuses = scopeStatuses(scope);
   const sendable: RecipientRow[] = [];
   const unsendable: string[] = [];
@@ -202,7 +222,7 @@ export async function planBroadcastResume(
     // 'sending' forever, which is the very symptom being fixed.
     for (const row of rows) {
       const sanitized = sanitizePhoneForMeta(contactPhone(row) ?? '');
-      if (isSuppressed(recipientContact(row))) suppressed.push(row.id);
+      if (isSuppressed(recipientContact(row), reminder)) suppressed.push(row.id);
       else if (isValidE164(sanitized)) sendable.push(row);
       else unsendable.push(row.id);
     }
@@ -254,20 +274,6 @@ export async function planBroadcastResume(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
-    );
-  }
-
-  const resolvedTemplate = await resolveTemplateRow(
-    db,
-    accountId,
-    broadcast.template_name,
-    broadcast.template_language
-  );
-  if (resolvedTemplate.malformed) {
-    throw new BroadcastError(
-      'template_malformed',
-      'Template row is malformed locally — run "Sync from Meta" in Settings to repair it before resuming.',
-      500
     );
   }
 

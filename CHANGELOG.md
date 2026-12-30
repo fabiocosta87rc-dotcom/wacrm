@@ -46,6 +46,9 @@ Please install this update soon.
   applied **before** the new code starts.
 - **STOP is tracked automatically.** Whoever asks to stop gets no more
   automatic replies or broadcasts; a person can still answer in the chat.
+  Appointment reminders (Utility templates) still go out. With the optional
+  `BREVO_API_KEY` set, a STOP also unsubscribes the contact from Brevo
+  emails; the public API exposes `opted_out_at` and `blocked_at`.
 
 ### Fixed
 

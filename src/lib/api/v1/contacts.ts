@@ -28,6 +28,9 @@ export interface ApiContact {
   tags: { id: string; name: string; color: string }[];
   referral_source: ContactReferralSource | null;
   referral_received_at: string | null;
+  /** Set when the customer sent STOP: no marketing on any channel. */
+  opted_out_at: string | null;
+  blocked_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -60,6 +63,8 @@ export function serializeContact(row: Record<string, unknown>): ApiContact {
       .map((t) => ({ id: t.id, name: t.name, color: t.color })),
     referral_source: parseReferral(row.referral_source),
     referral_received_at: (row.referral_received_at as string | null) ?? null,
+    opted_out_at: (row.opted_out_at as string | null) ?? null,
+    blocked_at: (row.blocked_at as string | null) ?? null,
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   };

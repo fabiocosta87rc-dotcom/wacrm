@@ -540,3 +540,50 @@ describe('sendMessageToConversation — statuses that beat the insert', () => {
     );
   });
 });
+
+describe('sendMessageToConversation — STOP and blocks', () => {
+  function dbWith(contact: Record<string, unknown>, templates: unknown[] = []) {
+    return {
+      from(table: string) {
+        const b: Record<string, unknown> = {
+          select: () => b,
+          eq: () => b,
+          single: async () =>
+            table === 'conversations'
+              ? { data: { id: 'cv-1', contact: { id: 'c1', phone: '15551234567', ...contact } }, error: null }
+              : { data: { phone_number_id: 'pn', access_token: 'x' }, error: null },
+          maybeSingle: async () => ({ data: null, error: null }),
+          then: (resolve: (r: unknown) => unknown) =>
+            resolve({ data: templates, error: null }),
+        };
+        return b;
+      },
+    } as unknown as SupabaseClient;
+  }
+  const codeOf = (db: SupabaseClient, params: Partial<SendMessageParams>) =>
+    sendMessageToConversation(db, 'acct-1', {
+      conversationId: 'cv-1',
+      messageType: 'text',
+      contentText: 'ciao',
+      ...params,
+    }).then(
+      () => 'sent',
+      (e: { code?: string }) => e.code ?? 'other'
+    );
+
+  it('refuses everything to a blocked contact', async () => {
+    expect(await codeOf(dbWith({ blocked_at: 'x' }), { senderId: 'u1' })).toBe('contact_blocked');
+  });
+
+  it('after a STOP refuses API sends and ordinary templates only', async () => {
+    const stop = { opted_out_at: 'x' };
+    const template = (body_text: string) => [
+      { id: 't', user_id: 'u', name: 'tpl', category: 'Utility', language: 'it', body_text, created_at: 'x' },
+    ];
+    const tpl = { messageType: 'template', templateName: 'tpl', templateLanguage: 'it' };
+    expect(await codeOf(dbWith(stop), {})).toBe('contact_opted_out');
+    expect(await codeOf(dbWith(stop, template('Novità')), { ...tpl, senderId: 'u1' })).toBe('contact_opted_out');
+    expect(await codeOf(dbWith(stop, template('Il tuo appuntamento è domani')), tpl)).not.toBe('contact_opted_out');
+    expect(await codeOf(dbWith(stop), { senderId: 'u1' })).not.toBe('contact_opted_out');
+  });
+});

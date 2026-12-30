@@ -1,17 +1,40 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { phoneVariants } from '@/lib/whatsapp/phone-utils';
 import { fetchAllPages } from '@/lib/supabase/paged-query';
+import type { MessageTemplate } from '@/types';
 
 export interface SuppressionFields {
   blocked_at?: string | null;
   opted_out_at?: string | null;
 }
 
-/** Blocked by the team, or asked to stop: no bots and no broadcasts. */
-export function isSuppressed(
-  contact: SuppressionFields | null | undefined
+/**
+ * Appointment reminders are the one automatic message that survives a STOP.
+ * Requires Meta's Utility category, so a promotion that merely mentions
+ * appointments never qualifies.
+ */
+export function isAppointmentReminder(
+  template: Pick<MessageTemplate, 'name' | 'body_text'> & {
+    category: string;
+  } | null | undefined
 ): boolean {
-  return Boolean(contact?.blocked_at || contact?.opted_out_at);
+  return (
+    template?.category?.toLowerCase() === 'utility' &&
+    /appuntament|promemoria|appointment|reminder/i.test(
+      `${template.name} ${template.body_text}`
+    )
+  );
+}
+
+/**
+ * Blocked by the team, or asked to stop: no bots and no broadcasts.
+ * `reminder` lifts the STOP, never the block.
+ */
+export function isSuppressed(
+  contact: SuppressionFields | null | undefined,
+  reminder = false
+): boolean {
+  return Boolean(contact?.blocked_at || (!reminder && contact?.opted_out_at));
 }
 
 export interface SuppressedContacts {
@@ -26,7 +49,8 @@ export interface SuppressedContacts {
  */
 export async function loadSuppressedContacts(
   db: SupabaseClient,
-  accountId?: string
+  accountId?: string,
+  reminder = false
 ): Promise<SuppressedContacts> {
   const rows = await fetchAllPages<{
     id: string;
@@ -35,7 +59,11 @@ export async function loadSuppressedContacts(
     let query = db
       .from('contacts')
       .select('id, phone_normalized')
-      .or('blocked_at.not.is.null,opted_out_at.not.is.null');
+      .or(
+        reminder
+          ? 'blocked_at.not.is.null'
+          : 'blocked_at.not.is.null,opted_out_at.not.is.null'
+      );
     if (accountId) query = query.eq('account_id', accountId);
     return query.order('id').range(from, to);
   });

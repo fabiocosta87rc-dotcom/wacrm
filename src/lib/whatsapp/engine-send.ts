@@ -31,7 +31,8 @@ export interface EngineRecipient {
  */
 export async function resolveEngineRecipient(
   db: SupabaseClient,
-  args: { accountId: string; conversationId: string; contactId: string }
+  args: { accountId: string; conversationId: string; contactId: string },
+  reminder = false
 ): Promise<EngineRecipient> {
   // Service-role client bypasses RLS: scope by account_id (migration 017)
   // so nobody can send to another tenant's contact.
@@ -45,7 +46,7 @@ export async function resolveEngineRecipient(
     throw new Error(t('send.contactNotFound'));
   }
 
-  if (isSuppressed(contact)) {
+  if (isSuppressed(contact, reminder)) {
     throw new Error(t('send.contactSuppressed'));
   }
 

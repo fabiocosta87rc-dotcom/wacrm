@@ -576,7 +576,7 @@
       "spamDesc": "Il contatto viene segnato come spam nel CRM e bloccato: i suoi nuovi messaggi non arrivano più. WhatsApp non permette alle aziende di inviare la segnalazione da qui.",
       "spamConfirm": "Segna spam e blocca",
       "stopTitle": "Registrare lo STOP?",
-      "stopDesc": "Il contatto non riceverà più risposte automatiche né campagne. Potrà ancora scriverti e potrai rispondergli a mano.",
+      "stopDesc": "Il contatto non riceverà più risposte automatiche né campagne; i promemoria degli appuntamenti restano attivi. Potrà ancora scriverti e potrai rispondergli a mano.",
       "stopConfirm": "Registra STOP",
       "stopDone": "STOP registrato",
       "blockDone": "Contatto bloccato nel CRM e su WhatsApp",
@@ -585,7 +585,7 @@
       "resumeDone": "Risposte automatiche e campagne riattivate",
       "blockedBanner": "Contatto bloccato: i suoi messaggi non arrivano.",
       "spamBanner": "Contatto segnato come spam e bloccato.",
-      "stopBanner": "Ha scritto STOP: niente risposte automatiche né campagne.",
+      "stopBanner": "Ha scritto STOP: solo promemoria appuntamenti, niente risposte automatiche né campagne.",
       "unblock": "Sblocca",
       "resume": "Riattiva"
     }

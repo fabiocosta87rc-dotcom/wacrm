@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({
   templateRows: [] as unknown[],
   insertedMessage: null as Record<string, unknown> | null,
+  contact: {} as Record<string, unknown>,
 }))
 
 vi.mock('@/lib/whatsapp/encryption', () => ({
@@ -22,7 +23,7 @@ vi.mock('./admin-client', () => ({
         },
         maybeSingle: async () => {
           if (table === 'contacts') {
-            return { data: { id: 'ct-1', phone: '15551234567', wa_user_id: null }, error: null }
+            return { data: { id: 'ct-1', phone: '15551234567', wa_user_id: null, ...state.contact }, error: null }
           }
           if (table === 'conversations') return { data: { id: 'cv-1' }, error: null }
           return { data: null, error: null }
@@ -92,6 +93,7 @@ const BODY_COMPONENT = {
 beforeEach(() => {
   state.templateRows = []
   state.insertedMessage = null
+  state.contact = {}
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -189,5 +191,29 @@ describe('engineSendTemplate — templates without a header keep their payload',
       language: { code: 'en_US' },
       components: [BODY_COMPONENT],
     })
+  })
+})
+
+describe('engineSendTemplate — STOP and blocks', () => {
+  const REMINDER = { ...BASE_ROW, body_text: 'Promemoria: appuntamento {{1}} {{2}}' }
+
+  it('refuses an ordinary template after a STOP', async () => {
+    state.contact = { opted_out_at: '2026-12-29T00:00:00Z' }
+    state.templateRows = [BASE_ROW]
+    fetchMock.mockClear()
+    await expect(engineSendTemplate(SEND_ARGS)).rejects.toThrow()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('still sends an appointment reminder after a STOP, but not to a blocked contact', async () => {
+    state.contact = { opted_out_at: '2026-12-29T00:00:00Z' }
+    state.templateRows = [REMINDER]
+    fetchMock.mockClear()
+    await engineSendTemplate(SEND_ARGS)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    state.contact = { blocked_at: '2026-12-29T00:00:00Z' }
+    await expect(engineSendTemplate(SEND_ARGS)).rejects.toThrow()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

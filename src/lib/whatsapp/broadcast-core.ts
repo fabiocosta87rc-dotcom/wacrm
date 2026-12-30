@@ -18,7 +18,10 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { loadSuppressedContacts } from '@/lib/contacts/suppression';
+import {
+  isAppointmentReminder,
+  loadSuppressedContacts,
+} from '@/lib/contacts/suppression';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
@@ -192,7 +195,11 @@ export async function createBroadcast(
     );
   }
 
-  const suppressed = await loadSuppressedContacts(db, accountId);
+  const suppressed = await loadSuppressedContacts(
+    db,
+    accountId,
+    isAppointmentReminder(templateRow)
+  );
   const allowed = deduped.filter((r) => !suppressed.ids.has(r.contactId));
   rejected += deduped.length - allowed.length;
 
