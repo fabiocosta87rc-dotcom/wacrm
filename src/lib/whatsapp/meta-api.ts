@@ -913,6 +913,52 @@ export async function sendReactionMessage(
 }
 
 // ============================================================
+// Block / unblock a WhatsApp user
+// ============================================================
+
+/**
+ * Block or unblock a user on the business number. Meta only accepts a
+ * block for someone who wrote in the last 24 hours (error 131047). It has
+ * no endpoint for reporting spam.
+ *   https://developers.facebook.com/docs/whatsapp/cloud-api/block-users
+ */
+export async function setUserBlocked(args: {
+  phoneNumberId: string
+  accessToken: string
+  /** Phone digits or a business-scoped user ID. */
+  user: string
+  blocked: boolean
+}): Promise<void> {
+  const { phoneNumberId, accessToken, user, blocked } = args
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/block_users`, {
+    method: blocked ? 'POST' : 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      block_users: [
+        isBusinessScopedUserId(user) ? { user_id: user } : { user: `+${user}` },
+      ],
+    }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  // Per-user failures can come back in an otherwise successful body.
+  const data = (await response.json()) as {
+    block_users?: { added_users?: unknown[]; removed_users?: unknown[] }
+  }
+  const done = blocked
+    ? data.block_users?.added_users
+    : data.block_users?.removed_users
+  if (!done?.length) {
+    throw new Error(`Meta did not ${blocked ? 'block' : 'unblock'} the user`)
+  }
+}
+
+// ============================================================
 // Typing indicator (rides on the read receipt)
 // ============================================================
 

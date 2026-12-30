@@ -18,6 +18,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { loadSuppressedContacts } from '@/lib/contacts/suppression';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
@@ -70,7 +71,7 @@ export interface BroadcastPlan {
   accessToken: string;
   templateRow: MessageTemplate | null;
   planned: PlannedRecipient[];
-  /** Phones rejected up front (invalid E.164) — counted as failed. */
+  /** Rejected up front: invalid E.164, blocked, or opted out. */
   rejected: number;
 }
 
@@ -191,6 +192,18 @@ export async function createBroadcast(
     );
   }
 
+  const suppressed = await loadSuppressedContacts(db, accountId);
+  const allowed = deduped.filter((r) => !suppressed.ids.has(r.contactId));
+  rejected += deduped.length - allowed.length;
+
+  if (allowed.length === 0) {
+    throw new BroadcastError(
+      'bad_request',
+      'Every recipient is blocked or has opted out',
+      400
+    );
+  }
+
   // Persist the broadcast + its recipients. The count columns
   // (sent/delivered/read/replied/failed) are owned by the DB aggregate
   // trigger (migrations 003/005) and derived purely from
@@ -214,11 +227,11 @@ export async function createBroadcast(
       p_name: name || `API broadcast (${templateName})`,
       p_template_name: templateName,
       p_template_language: resolvedTemplate.language,
-      p_total_recipients: deduped.length,
-      p_contact_ids: deduped.map((r) => r.contactId),
+      p_total_recipients: allowed.length,
+      p_contact_ids: allowed.map((r) => r.contactId),
       // Frozen per-recipient params (migration 038) — without them a
       // resume of this broadcast has no way to reconstruct {{1}}.
-      p_template_params: deduped.map((r) => r.params),
+      p_template_params: allowed.map((r) => r.params),
     }
   );
   if (createErr || !createdRows || createdRows.length === 0) {

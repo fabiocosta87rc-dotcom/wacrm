@@ -352,7 +352,10 @@
       "noConversations": "대화를 찾을 수 없습니다",
       "noMessagesYet": "아직 메시지가 없습니다",
       "unknown": "알 수 없음",
-      "newMessage": "새 메시지"
+      "newMessage": "새 메시지",
+      "filterStop": "STOP received",
+      "filterBlocked": "Blocked",
+      "stopBadge": "STOP"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -558,6 +561,33 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
+    },
+    "contactBlock": {
+      "menu": "Block or report",
+      "block": "Block contact",
+      "spam": "Mark as spam and block",
+      "stop": "Record STOP",
+      "cancel": "Cancel",
+      "failed": "Something went wrong",
+      "blockedTitle": "Block this contact?",
+      "blockedDesc": "The chat leaves the list and their new messages no longer arrive. They get no automatic replies or broadcasts. You can unblock them at any time.",
+      "blockedConfirm": "Block",
+      "spamTitle": "Mark as spam and block?",
+      "spamDesc": "The contact is marked as spam in the CRM and blocked: their new messages no longer arrive. WhatsApp does not let businesses file the report from here.",
+      "spamConfirm": "Mark spam and block",
+      "stopTitle": "Record a STOP?",
+      "stopDesc": "The contact gets no more automatic replies or broadcasts. They can still write and you can still answer by hand.",
+      "stopConfirm": "Record STOP",
+      "stopDone": "STOP recorded",
+      "blockDone": "Contact blocked in the CRM and on WhatsApp",
+      "blockDoneCrmOnly": "Contact blocked in the CRM. WhatsApp only accepts a block within 24 hours of their last message.",
+      "unblockDone": "Contact unblocked",
+      "resumeDone": "Automatic replies and broadcasts resumed",
+      "blockedBanner": "Contact blocked: their messages do not arrive.",
+      "spamBanner": "Contact marked as spam and blocked.",
+      "stopBanner": "Sent STOP: no automatic replies or broadcasts.",
+      "unblock": "Unblock",
+      "resume": "Resume"
     }
   },
   "PhoneCountrySelect": {
@@ -2678,7 +2708,8 @@
       "notConfigured": "이 계정에 WhatsApp이 설정되어 있지 않습니다",
       "dbInsertFailed": "Meta로 전송되었지만 DB 저장에 실패했습니다: {message}",
       "conversationLookupFailed": "대화 조회에 실패했습니다: {message}",
-      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다"
+      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다",
+      "contactSuppressed": "Contact is blocked or sent STOP: automatic send skipped"
     },
     "engine": {
       "needsContact": "{step}에는 연락처가 필요합니다",
@@ -2968,7 +2999,11 @@
       "nameTriggerRequired": "이름과 트리거는 필수입니다"
     },
     "contacts": {
-      "tagIdRequired": "tag_id는 필수입니다"
+      "tagIdRequired": "tag_id는 필수입니다",
+      "blocked": "This contact is blocked. Unblock them to send a message.",
+      "optedOut": "This contact asked not to receive messages (STOP).",
+      "suppressed": "Contact is blocked or sent STOP: message not sent",
+      "unblockFailed": "WhatsApp did not lift the block. Try again shortly."
     },
     "flows": {
       "statusInvalid": "상태는 'draft', 'active', 'archived' 중 하나여야 합니다",
@@ -3058,6 +3093,9 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "reactions": {
+      "toUnknownMessage": "Reacted with {emoji} to a message that isn't in the CRM"
     }
   }
 }

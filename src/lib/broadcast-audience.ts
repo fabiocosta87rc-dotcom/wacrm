@@ -5,6 +5,7 @@ import {
   phoneCountryLikePattern,
   phoneMatchesCountry,
 } from '@/lib/contacts/phone-country';
+import { loadSuppressedContacts } from '@/lib/contacts/suppression';
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
 import type { Contact } from '@/types';
 
@@ -155,7 +156,12 @@ async function fetchExcludedIds(
     if (error) throw new Error(`Failed to fetch tags: ${error.message}`);
     for (const tag of data ?? []) tagIds.add(tag.id);
   }
-  return tagIds.size === 0 ? new Set() : fetchTaggedContactIds(db, [...tagIds]);
+  const { ids } = await withContext('blocked contacts', () =>
+    loadSuppressedContacts(db),
+  );
+  if (tagIds.size === 0) return ids;
+  const tagged = await fetchTaggedContactIds(db, [...tagIds]);
+  return new Set([...ids, ...tagged]);
 }
 
 function hasCustomFieldFilter(
@@ -183,6 +189,7 @@ export async function resolveAudienceContacts(
   resolveCsv: (rows: CsvAudienceRow[]) => Promise<Contact[]>,
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
+  if (audience.type === 'tags' && !audience.tagIds?.length) return [];
   const excluded = await fetchExcludedIds(db, audience);
   const keep = (contact: Contact) => !excluded.has(contact.id);
 

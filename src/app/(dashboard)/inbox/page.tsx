@@ -612,6 +612,22 @@ function InboxPageInner() {
     [activeConversation]
   );
 
+  const handleContactChange = useCallback(
+    (contactId: string, patch: Partial<Contact>) => {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.contact?.id === contactId
+            ? { ...c, contact: { ...c.contact, ...patch } }
+            : c,
+        ),
+      );
+      setActiveContact((prev) =>
+        prev?.id === contactId ? { ...prev, ...patch } : prev,
+      );
+    },
+    [],
+  );
+
   // On mobile (<lg) we show a SINGLE pane — either the list or the
   // thread — rather than cramming both side-by-side. Selecting a
   // conversation slides the thread in; the thread's back button pops
@@ -679,6 +695,7 @@ function InboxPageInner() {
             onUpdateMessage={handleUpdateMessage}
             onStatusChange={handleStatusChange}
             onAssignChange={handleAssignChange}
+            onContactChange={handleContactChange}
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}

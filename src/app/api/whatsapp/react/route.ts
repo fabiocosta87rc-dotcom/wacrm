@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, account_id, contact:contacts(phone, wa_user_id)')
+      .select('id, account_id, contact:contacts(phone, wa_user_id, blocked_at)')
       .eq('id', targetMessage.conversation_id)
       .eq('account_id', accountId)
       .maybeSingle();
@@ -89,6 +89,12 @@ export async function POST(request: Request) {
     const contact = Array.isArray(conversation.contact)
       ? conversation.contact[0]
       : conversation.contact;
+    if (contact?.blocked_at) {
+      return NextResponse.json(
+        { error: t('contacts.blocked') },
+        { status: 403 },
+      );
+    }
     // Phone number, or the business-scoped user ID for a contact Meta
     // never gave us a number for (issue #519).
     const sendTarget = resolveContactSendTarget(contact);

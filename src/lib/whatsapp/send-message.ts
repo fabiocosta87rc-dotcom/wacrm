@@ -34,6 +34,7 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
+import { getT } from '@/lib/i18n/translate';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -57,6 +58,8 @@ export const VALID_MESSAGE_TYPES = [
   'interactive',
   ...MEDIA_KINDS,
 ] as const;
+
+const t = getT('Api');
 
 /**
  * Typed failure with a machine `code` and a suggested HTTP `status`.
@@ -237,6 +240,19 @@ export async function sendMessageToConversation(
   }
 
   const contact = conversation.contact;
+
+  if (contact?.blocked_at) {
+    throw new SendMessageError('contact_blocked', t('contacts.blocked'), 403);
+  }
+  // After a STOP a person may still answer inside the chat, but templates
+  // and public-API sends (no `senderId`) are exactly what they refused.
+  if (contact?.opted_out_at && (messageType === 'template' || !senderId)) {
+    throw new SendMessageError(
+      'contact_opted_out',
+      t('contacts.optedOut'),
+      403
+    );
+  }
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted

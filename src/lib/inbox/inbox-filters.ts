@@ -9,6 +9,8 @@ export const INBOX_FILTERS = [
   "open",
   "pending",
   "closed",
+  "stop",
+  "blocked",
 ] as const;
 
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
@@ -39,11 +41,17 @@ function byOldestInbound(a: Conversation, b: Conversation): number {
 }
 
 export function applyInboxFilter(
-  conversations: Conversation[],
+  all: Conversation[],
   filter: InboxFilter,
   now: number,
 ): Conversation[] {
+  if (filter === "blocked") return all.filter((c) => c.contact?.blocked_at);
+  // Blocked contacts only ever show under their own filter.
+  const conversations = all.filter((c) => !c.contact?.blocked_at);
+
   switch (filter) {
+    case "stop":
+      return conversations.filter((c) => c.contact?.opted_out_at);
     case "all":
       return conversations;
     case "unread":

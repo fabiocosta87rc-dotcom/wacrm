@@ -51,6 +51,10 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
+import {
+  ContactBlockMenu,
+  ContactSuppressionBanner,
+} from "./contact-block-controls";
 import { buildReplyPreview } from "./reply-quote";
 import {
   renderTemplateBody,
@@ -96,6 +100,7 @@ interface MessageThreadProps {
     conversationId: string,
     assignedAgentId: string | null,
   ) => void;
+  onContactChange: (contactId: string, patch: Partial<Contact>) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -182,6 +187,7 @@ export function MessageThread({
   onUpdateMessage,
   onStatusChange,
   onAssignChange,
+  onContactChange,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -1188,6 +1194,8 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <ContactBlockMenu contact={contact} onChange={onContactChange} />
         </div>
       </div>
 
@@ -1282,7 +1290,7 @@ export function MessageThread({
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
-      <AiThreadBanner
+      {!contact.blocked_at && !contact.opted_out_at && <AiThreadBanner
         conversationId={conversation.id}
         disabled={conversation.ai_autoreply_disabled ?? false}
         handoffSummary={conversation.ai_handoff_summary}
@@ -1293,10 +1301,12 @@ export function MessageThread({
             onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
           }
         }}
-      />
+      />}
+
+      <ContactSuppressionBanner contact={contact} onChange={onContactChange} />
 
       {/* Composer */}
-      <MessageComposer
+      {!contact.blocked_at && <MessageComposer
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}
@@ -1305,7 +1315,7 @@ export function MessageThread({
         onOpenTemplates={handleOpenTemplates}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
-      />
+      />}
 
       <TemplatePicker
         open={templateModalOpen}

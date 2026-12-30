@@ -21,6 +21,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 import { BroadcastError, type BroadcastPlan } from '@/lib/whatsapp/broadcast-core';
 import { DELIVERY_LOCK_STALE_MS } from '@/lib/whatsapp/broadcast-delivery-lease';
+import { isSuppressed, type SuppressionFields } from '@/lib/contacts/suppression';
 import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
@@ -114,16 +115,21 @@ export interface ResumePlan {
   unsendable: number;
 }
 
+type RecipientContact = { phone?: string | null } & SuppressionFields;
+
 interface RecipientRow {
   id: string;
   template_params: unknown;
-  contact: { phone?: string | null } | { phone?: string | null }[] | null;
+  contact: RecipientContact | RecipientContact[] | null;
 }
 
 /** Supabase renders an embedded to-one join as an object or a 1-array. */
+function recipientContact(row: RecipientRow): RecipientContact | null {
+  return (Array.isArray(row.contact) ? row.contact[0] : row.contact) ?? null;
+}
+
 function contactPhone(row: RecipientRow): string | null {
-  const c = Array.isArray(row.contact) ? row.contact[0] : row.contact;
-  return c?.phone ?? null;
+  return recipientContact(row)?.phone ?? null;
 }
 
 /**
@@ -157,6 +163,7 @@ export async function planBroadcastResume(
   const statuses = scopeStatuses(scope);
   const sendable: RecipientRow[] = [];
   const unsendable: string[] = [];
+  const suppressed: string[] = [];
   let inScopeCount: number | null = null;
   let scanned = 0;
 
@@ -172,7 +179,7 @@ export async function planBroadcastResume(
       error: recError,
     } = await db
       .from('broadcast_recipients')
-      .select('id, template_params, contact:contacts(phone)', { count: 'exact' })
+      .select('id, template_params, contact:contacts(phone, blocked_at, opted_out_at)', { count: 'exact' })
       .eq('broadcast_id', broadcastId)
       .in('status', statuses)
       // Oldest first, so repeated capped passes chew through the backlog
@@ -195,7 +202,8 @@ export async function planBroadcastResume(
     // 'sending' forever, which is the very symptom being fixed.
     for (const row of rows) {
       const sanitized = sanitizePhoneForMeta(contactPhone(row) ?? '');
-      if (isValidE164(sanitized)) sendable.push(row);
+      if (isSuppressed(recipientContact(row))) suppressed.push(row.id);
+      else if (isValidE164(sanitized)) sendable.push(row);
       else unsendable.push(row.id);
     }
 
@@ -208,6 +216,16 @@ export async function planBroadcastResume(
       .update({
         status: 'failed',
         error_message: 'No valid phone number on contact',
+      })
+      .in('id', ids);
+  }
+
+  for (const ids of chunk(suppressed)) {
+    await db
+      .from('broadcast_recipients')
+      .update({
+        status: 'failed',
+        error_message: 'Contact is blocked or has opted out',
       })
       .in('id', ids);
   }

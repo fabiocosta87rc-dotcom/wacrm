@@ -16,6 +16,8 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import { isOptOutMessage } from '@/lib/contacts/opt-out'
+import { getT } from '@/lib/i18n/translate'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
 import {
   verifyMetaWebhookSignature,
@@ -58,6 +60,8 @@ function supabaseAdmin() {
   }
   return _adminClient
 }
+
+const t = getT('Api')
 
 interface WhatsAppMessage {
   id: string
@@ -553,8 +557,8 @@ async function lookupInternalIdByMetaId(
  * they're per-(target, actor) state. We upsert / delete on
  * `message_reactions`, never write a row into `messages`.
  *
- * Best-effort: a missing parent (we never received it) is logged and
- * skipped so the webhook still acks 200 to Meta.
+ * The exception is a reaction to a message we never stored (sent from
+ * another tool): see recordOrphanReaction.
  */
 async function handleReaction(
   message: WhatsAppMessage,
@@ -569,10 +573,7 @@ async function handleReaction(
     conversationId
   )
   if (!targetInternalId) {
-    console.warn(
-      '[webhook] reaction target message not found; skipping',
-      reaction.message_id
-    )
+    if (reaction.emoji) await recordOrphanReaction(message, conversationId)
     return
   }
 
@@ -605,6 +606,71 @@ async function handleReaction(
   if (upsertError) {
     console.error('[webhook] reaction upsert failed:', upsertError.message)
   }
+}
+
+/**
+ * Show a reaction whose target isn't in the CRM as a line of text. It used
+ * to be dropped after the chat had been opened, leaving an empty chat.
+ */
+async function recordOrphanReaction(
+  message: WhatsAppMessage,
+  conversationId: string
+) {
+  const text = t('reactions.toUnknownMessage', {
+    emoji: message.reaction?.emoji ?? '',
+  })
+  const { data: inserted, error } = await supabaseAdmin()
+    .from('messages')
+    .upsert(
+      {
+        conversation_id: conversationId,
+        sender_type: 'customer',
+        content_type: 'text',
+        content_text: text,
+        message_id: message.id,
+        status: 'delivered',
+        created_at: new Date(parseInt(message.timestamp) * 1000).toISOString(),
+      },
+      { onConflict: 'conversation_id,message_id', ignoreDuplicates: true }
+    )
+    .select('id')
+  if (error) {
+    console.error('[webhook] orphan reaction insert failed:', error.message)
+    return
+  }
+  if (!inserted?.length) return
+
+  const { error: bumpError } = await supabaseAdmin().rpc(
+    'bump_conversation_on_inbound',
+    { p_conversation_id: conversationId, p_last_message_text: text }
+  )
+  if (bumpError) {
+    console.error('[webhook] orphan reaction bump failed:', bumpError.message)
+  }
+}
+
+/**
+ * Whether bots must stay silent for this message: the customer is asking
+ * to stop now, or already has. A new request is stored on the contact.
+ */
+async function trackOptOut(
+  contact: ContactRow,
+  text: string | null
+): Promise<boolean> {
+  if (contact.opted_out_at) return true
+  if (!isOptOutMessage(text)) return false
+
+  const { error } = await supabaseAdmin()
+    .from('contacts')
+    .update({
+      opted_out_at: new Date().toISOString(),
+      opted_out_text: text?.slice(0, 200) ?? null,
+    })
+    .eq('id', contact.id)
+    .is('opted_out_at', null)
+    .select('id')
+  if (error) console.error('[webhook] saving opt-out failed:', error.message)
+  return true
 }
 
 async function processMessage(
@@ -646,6 +712,9 @@ async function processMessage(
   if (!contactOutcome) return
   const contactRecord = contactOutcome.contact
 
+  // Blocked by the team: behave as WhatsApp's own block does and drop it.
+  if (contactRecord.blocked_at) return
+
   if (message.referral && !contactRecord.referral_source) {
     await captureReferralSource(
       supabaseAdmin(),
@@ -653,6 +722,15 @@ async function processMessage(
       message.referral,
       message.timestamp
     )
+  }
+
+  // Taking a reaction back must not open an empty chat of its own.
+  if (
+    message.type === 'reaction' &&
+    !message.reaction?.emoji &&
+    !(await hasConversation(accountId, contactRecord.id))
+  ) {
+    return
   }
 
   // Find or create conversation
@@ -675,8 +753,9 @@ async function processMessage(
     })
   }
 
-  // Reactions short-circuit here — they aren't messages. We never insert
-  // into `messages`, never bump unread_count, never update last_message_text.
+  // Reactions short-circuit here — they aren't messages, so no flows,
+  // automations or AI. handleReaction only writes a `messages` row when the
+  // message reacted to isn't in the CRM.
   // Done before parseMessageContent so the media-URL fetch is skipped.
   if (message.type === 'reaction') {
     await handleReaction(message, conversation.id, contactRecord.id)
@@ -848,10 +927,26 @@ async function processMessage(
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
 
+  const dispatchMessageReceived = () =>
+    dispatchWebhookEvent(supabaseAdmin(), accountId, 'message.received', {
+      conversation_id: conversation.id,
+      contact_id: contactRecord.id,
+      whatsapp_message_id: message.id,
+      content_type: contentType,
+      text: contentText,
+    })
+
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  // Someone who asked to stop gets no flow, automation or AI reply. The
+  // message itself is stored above, so the team still sees it.
+  if (await trackOptOut(contactRecord, contentText)) {
+    await dispatchMessageReceived()
+    return
+  }
 
   // ============================================================
   // Flow runner dispatch.
@@ -996,13 +1091,7 @@ async function processMessage(
   // when the account has no matching endpoint and never throws.
   // (conversation.created is emitted earlier, right after the thread is
   // opened.)
-  await dispatchWebhookEvent(supabaseAdmin(), accountId, 'message.received', {
-    conversation_id: conversation.id,
-    contact_id: contactRecord.id,
-    whatsapp_message_id: message.id,
-    content_type: contentType,
-    text: contentText,
-  })
+  await dispatchMessageReceived()
 }
 
 async function parseMessageContent(
@@ -1432,6 +1521,20 @@ async function findOrCreateContact(
   }
 
   return { contact: newContact, wasCreated: true }
+}
+
+async function hasConversation(
+  accountId: string,
+  contactId: string
+): Promise<boolean> {
+  const { data } = await supabaseAdmin()
+    .from('conversations')
+    .select('id')
+    .eq('account_id', accountId)
+    .eq('contact_id', contactId)
+    .order('created_at', { ascending: true })
+    .limit(1)
+  return Boolean(data?.length)
 }
 
 async function findOrCreateConversation(

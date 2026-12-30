@@ -1393,3 +1393,81 @@ describe('inbound webhook: first_inbound_message fires once', () => {
     expect(h.state.firstInboundClaims).toBe(0)
   })
 })
+
+describe('inbound webhook: reactions', () => {
+  const REACTION = {
+    id: 'wamid.REACTION',
+    from: '15551230000',
+    timestamp: '1700000000',
+    type: 'reaction',
+    reaction: { message_id: 'wamid.ELSEWHERE', emoji: '❤️' },
+  }
+
+  it('shows a reaction to a message the CRM never stored, without waking any bot', async () => {
+    await runWebhook(REACTION)
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expect(h.state.upsertCalls[0].row).toMatchObject({
+      sender_type: 'customer',
+      message_id: 'wamid.REACTION',
+      content_text: expect.stringContaining('❤️'),
+    })
+    expect(h.state.rpcCalls.map((c) => c.name)).toEqual(['bump_conversation_on_inbound'])
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(h.runAutomationsForTrigger).not.toHaveBeenCalled()
+  })
+
+  it('does not count a replayed delivery twice', async () => {
+    h.state.messageUpsertResult = []
+    await runWebhook(REACTION)
+    expect(h.state.rpcCalls).toHaveLength(0)
+  })
+
+  it('writes nothing when the reaction is taken back', async () => {
+    await runWebhook({ ...REACTION, reaction: { message_id: 'wamid.ELSEWHERE', emoji: '' } })
+    expect(h.state.upsertCalls).toHaveLength(0)
+  })
+})
+
+describe('inbound webhook: STOP and blocked contacts', () => {
+  const expectNoBots = () => {
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(h.resumeAwaitingReply).not.toHaveBeenCalled()
+    expect(h.runAutomationsForTrigger).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+  }
+
+  it('records a STOP, keeps the message and sends no automatic reply', async () => {
+    await runWebhook({ ...TEXT_MESSAGE, text: { body: 'STOP' } })
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expect(h.state.contactUpdates).toContainEqual({
+      opted_out_at: expect.any(String),
+      opted_out_text: 'STOP',
+    })
+    expectNoBots()
+  })
+
+  it('stays silent on later messages from someone who sent STOP', async () => {
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      name: 'Ada',
+      phone: '15551230000',
+      opted_out_at: '2026-12-29T00:00:00Z',
+    })
+    await runWebhook()
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expectNoBots()
+  })
+
+  it('drops everything from a blocked contact', async () => {
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      name: 'Ada',
+      phone: '15551230000',
+      blocked_at: '2026-12-29T00:00:00Z',
+    })
+    await runWebhook()
+    expect(h.state.upsertCalls).toHaveLength(0)
+    expect(h.sendInboundMessagePush).not.toHaveBeenCalled()
+    expectNoBots()
+  })
+})

@@ -39,8 +39,18 @@ Please install this update soon.
   versions read. Give that access back in the database before you start
   an older version.
 
+### Added
+
+- **Block or mark as spam** from the chat menu, with undo. Needs
+  `supabase/migrations/078_contact_block_and_opt_out.sql`, which must be
+  applied **before** the new code starts.
+- **STOP is tracked automatically.** Whoever asks to stop gets no more
+  automatic replies or broadcasts; a person can still answer in the chat.
+
 ### Fixed
 
+- A reaction to a message that isn't in the CRM no longer opens an empty
+  chat: it is shown as a line of text.
 - Stored tokens and keys can no longer be read or written from the
   browser, only by the server.
 - Steps of an automation can no longer form a loop, and waiting

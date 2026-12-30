@@ -352,7 +352,10 @@
       "noConversations": "Nessuna conversazione trovata",
       "noMessagesYet": "Ancora nessun messaggio",
       "unknown": "Sconosciuto",
-      "newMessage": "Nuovo messaggio"
+      "newMessage": "Nuovo messaggio",
+      "filterStop": "STOP ricevuto",
+      "filterBlocked": "Bloccati",
+      "stopBadge": "STOP"
     },
     "messageThread": {
       "backToConversations": "Torna alle conversazioni",
@@ -558,6 +561,33 @@
       "resumed": "IA riattivata.",
       "updateError": "Impossibile aggiornare l'assistente IA.",
       "networkError": "Impossibile contattare il server."
+    },
+    "contactBlock": {
+      "menu": "Blocca o segnala",
+      "block": "Blocca contatto",
+      "spam": "Segna come spam e blocca",
+      "stop": "Registra STOP",
+      "cancel": "Annulla",
+      "failed": "Operazione non riuscita",
+      "blockedTitle": "Bloccare questo contatto?",
+      "blockedDesc": "La chat sparisce dall'elenco e i suoi nuovi messaggi non arrivano più. Non riceverà risposte automatiche né campagne. Puoi sbloccarlo quando vuoi.",
+      "blockedConfirm": "Blocca",
+      "spamTitle": "Segnare come spam e bloccare?",
+      "spamDesc": "Il contatto viene segnato come spam nel CRM e bloccato: i suoi nuovi messaggi non arrivano più. WhatsApp non permette alle aziende di inviare la segnalazione da qui.",
+      "spamConfirm": "Segna spam e blocca",
+      "stopTitle": "Registrare lo STOP?",
+      "stopDesc": "Il contatto non riceverà più risposte automatiche né campagne. Potrà ancora scriverti e potrai rispondergli a mano.",
+      "stopConfirm": "Registra STOP",
+      "stopDone": "STOP registrato",
+      "blockDone": "Contatto bloccato nel CRM e su WhatsApp",
+      "blockDoneCrmOnly": "Contatto bloccato nel CRM. WhatsApp accetta il blocco solo entro 24 ore dal suo ultimo messaggio.",
+      "unblockDone": "Contatto sbloccato",
+      "resumeDone": "Risposte automatiche e campagne riattivate",
+      "blockedBanner": "Contatto bloccato: i suoi messaggi non arrivano.",
+      "spamBanner": "Contatto segnato come spam e bloccato.",
+      "stopBanner": "Ha scritto STOP: niente risposte automatiche né campagne.",
+      "unblock": "Sblocca",
+      "resume": "Riattiva"
     }
   },
   "PhoneCountrySelect": {
@@ -2678,7 +2708,8 @@
       "notConfigured": "WhatsApp non configurato per questo account",
       "dbInsertFailed": "inviato a Meta, ma il salvataggio nel database non è riuscito: {message}",
       "conversationLookupFailed": "ricerca della conversazione non riuscita: {message}",
-      "conversationNotFound": "conversazione non trovata per questo account"
+      "conversationNotFound": "conversazione non trovata per questo account",
+      "contactSuppressed": "Contatto bloccato o che ha scritto STOP: invio automatico saltato"
     },
     "engine": {
       "needsContact": "{step} ha bisogno di un contatto",
@@ -2968,7 +2999,11 @@
       "nameTriggerRequired": "name e trigger_type sono obbligatori"
     },
     "contacts": {
-      "tagIdRequired": "tag_id obbligatorio"
+      "tagIdRequired": "tag_id obbligatorio",
+      "blocked": "Questo contatto è bloccato. Sbloccalo per scrivergli.",
+      "optedOut": "Questo contatto ha chiesto di non ricevere più messaggi (STOP).",
+      "suppressed": "Contatto bloccato o che ha scritto STOP: messaggio non inviato",
+      "unblockFailed": "WhatsApp non ha tolto il blocco. Riprova tra poco."
     },
     "flows": {
       "statusInvalid": "status deve essere uno tra 'draft' | 'active' | 'archived'",
@@ -3058,6 +3093,9 @@
       "submitFailed": "Impossibile inviare il modello.",
       "metaApiStatus": "Errore dell'API di Meta: {status}",
       "syncFailed": "Impossibile sincronizzare i modelli"
+    },
+    "reactions": {
+      "toUnknownMessage": "Ha reagito con {emoji} a un messaggio che non è nel CRM"
     }
   }
 }

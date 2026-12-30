@@ -122,6 +122,13 @@ export interface Contact {
   avatar_url?: string;
   referral_source?: ContactReferralSource | null;
   referral_received_at?: string | null;
+  /** Blocked by the team (migration 078): inbound dropped, sends refused. */
+  blocked_at?: string | null;
+  blocked_reason?: 'blocked' | 'spam' | null;
+  blocked_on_whatsapp?: boolean;
+  /** Asked to stop: no bots, automations or broadcasts. */
+  opted_out_at?: string | null;
+  opted_out_text?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the

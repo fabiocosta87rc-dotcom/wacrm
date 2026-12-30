@@ -8,6 +8,7 @@ import {
   type WaSendTarget,
 } from '@/lib/whatsapp/wa-identity';
 import { assertConversationInAccount } from '@/lib/whatsapp/conversation-scope';
+import { isSuppressed } from '@/lib/contacts/suppression';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('LibErrors');
@@ -36,12 +37,16 @@ export async function resolveEngineRecipient(
   // so nobody can send to another tenant's contact.
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, blocked_at, opted_out_at')
     .eq('id', args.contactId)
     .eq('account_id', args.accountId)
     .maybeSingle();
   if (contactErr || !contact) {
     throw new Error(t('send.contactNotFound'));
+  }
+
+  if (isSuppressed(contact)) {
+    throw new Error(t('send.contactSuppressed'));
   }
 
   // Same for the conversation (GHSA-m4fx-g6pr-hrw8).

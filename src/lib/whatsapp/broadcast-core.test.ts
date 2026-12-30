@@ -51,7 +51,10 @@ describe('createBroadcast validation', () => {
 // Build a Supabase-shaped mock that gets createBroadcast past its config +
 // template lookups and into persistence. `rpcResult` is what the atomic
 // create_broadcast_with_recipients RPC returns.
-function makeDb(rpcResult: { data: unknown; error: unknown }) {
+function makeDb(
+  rpcResult: { data: unknown; error: unknown },
+  suppressed: { id: string; phone_normalized: string }[] = []
+) {
   const calls = {
     rpc: [] as { name: string; args: unknown }[],
     // Incremented if the OLD non-atomic path (a direct broadcasts /
@@ -91,6 +94,18 @@ function makeDb(rpcResult: { data: unknown; error: unknown }) {
             }),
           }),
         };
+      }
+      if (table === 'contacts') {
+        // loadSuppressedContacts
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          or: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          range: (from: number) =>
+            Promise.resolve({ data: suppressed.slice(from), error: null }),
+        };
+        return chain;
       }
       throw new Error(`unexpected table: ${table}`);
     },

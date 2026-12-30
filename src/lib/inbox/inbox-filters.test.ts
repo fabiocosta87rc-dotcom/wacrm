@@ -84,7 +84,25 @@ describe("applyInboxFilter", () => {
   it("keeps the existing unread and status filters", () => {
     expect(applyInboxFilter(list, "unread", NOW).map((c) => c.id)).toEqual(["unread"]);
     expect(applyInboxFilter(list, "pending", NOW).map((c) => c.id)).toEqual(["pending"]);
-    expect(applyInboxFilter(list, "all", NOW)).toBe(list);
+    expect(applyInboxFilter(list, "all", NOW)).toEqual(list);
+  });
+
+  it("shows blocked contacts only under their own filter", () => {
+    const blocked = {
+      ...list[0],
+      id: "blocked",
+      contact: { blocked_at: "2026-12-29T00:00:00Z" },
+    } as (typeof list)[number];
+    const stop = {
+      ...list[0],
+      id: "stop",
+      contact: { opted_out_at: "2026-12-29T00:00:00Z" },
+    } as (typeof list)[number];
+    const ids = (f: Parameters<typeof applyInboxFilter>[1]) =>
+      applyInboxFilter([blocked, stop], f, NOW).map((c) => c.id);
+    expect(ids("all")).toEqual(["stop"]);
+    expect(ids("stop")).toEqual(["stop"]);
+    expect(ids("blocked")).toEqual(["blocked"]);
   });
 
   it("does not reorder the caller's array", () => {

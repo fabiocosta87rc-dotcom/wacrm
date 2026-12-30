@@ -16,6 +16,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit'
+import { loadSuppressedContacts } from '@/lib/contacts/suppression'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -164,6 +165,8 @@ export async function POST(request: Request) {
     }
     const templateRow = resolvedTemplate.row
 
+    const suppressed = await loadSuppressedContacts(supabase, accountId)
+
     const results: BroadcastResult[] = []
     let sentCount = 0
     let failedCount = 0
@@ -176,6 +179,16 @@ export async function POST(request: Request) {
           phone: recipient.phone,
           status: 'failed',
           error: t('broadcast.invalidPhoneFormat'),
+        })
+        failedCount++
+        continue
+      }
+
+      if (suppressed.hasPhone(sanitized)) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: t('contacts.suppressed'),
         })
         failedCount++
         continue

@@ -68,6 +68,11 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           filters.push((row) => allowed.has(row[col]));
           return builder;
         },
+        // Only the blocked / opted-out filter uses `or`.
+        or() {
+          filters.push((row) => Boolean(row.blocked_at || row.opted_out_at));
+          return builder;
+        },
         order(col: string) {
           orderBy = col;
           return builder;
@@ -407,7 +412,7 @@ describe('resolveAudienceContacts', () => {
     const db = {
       from: () => {
         const b: Record<string, unknown> = {};
-        for (const m of ['select', 'in', 'order', 'range', 'eq']) b[m] = () => b;
+        for (const m of ['select', 'in', 'order', 'range', 'eq', 'or']) b[m] = () => b;
         b.then = (resolve: (r: unknown) => unknown) =>
           Promise.resolve(resolve({ data: null, error: { message: 'denied' } }));
         return b;
@@ -416,7 +421,7 @@ describe('resolveAudienceContacts', () => {
 
     await expect(
       resolveAudienceContacts(db, { type: 'tags', tagIds: ['t'] }, noCsv),
-    ).rejects.toThrow('Failed to fetch contact tags: denied');
+    ).rejects.toThrow('Failed to fetch blocked contacts: denied');
   });
 });
 
@@ -426,7 +431,27 @@ describe('countAudience', () => {
     expect(await countAudience(db, { type: 'all' })).toBe(2812);
     expect(requests.filter((r) => r.table === 'contacts')).toEqual([
       { table: 'contacts', inValues: 0, head: true },
+      // The blocked / opted-out lookup.
+      { table: 'contacts', inValues: 0, head: false },
     ]);
+  });
+
+  it('leaves out blocked and opted-out contacts, in the count and the send', async () => {
+    const all = contacts(4);
+    all[0].blocked_at = '2026-12-29T00:00:00Z';
+    all[1].opted_out_at = '2026-12-29T00:00:00Z';
+    const { db } = cappedPostgrest({
+      contacts: all,
+      contact_tags: all.map((c, i) => ({ id: `ct${i}`, contact_id: c.id, tag_id: 't' })),
+    });
+    for (const audience of [
+      { type: 'all' },
+      { type: 'tags', tagIds: ['t'] },
+    ] as AudienceConfig[]) {
+      expect(await countAudience(db, audience)).toBe(2);
+      const sent = await resolveAudienceContacts(db, audience, async () => []);
+      expect(sent.map((c) => c.id)).toEqual([all[2].id, all[3].id]);
+    }
   });
 
   it('keeps «B2B» contacts out of "all", but not out of their own tag', async () => {
