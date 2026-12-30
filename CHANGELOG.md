@@ -46,6 +46,8 @@ Please install this update soon.
   tracking that pauses a campaign by itself. Needs
   `supabase/migrations/079_email_marketing.sql` before the new code starts and
   the `SES_*` variables in `.env.example`.
+- **`POST /api/v1/email-contacts`** lets an integrator fill an email group
+  with the key it already uses for broadcasts.
 - **Block or mark as spam** from the chat menu, with undo. Needs
   `supabase/migrations/078_contact_block_and_opt_out.sql`, which must be
   applied **before** the new code starts.

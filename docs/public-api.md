@@ -324,6 +324,15 @@ Broadcast status + counts. Scope: `broadcasts:send`. `status` moves
 `sending` → `sent`; `delivered_count` / `read_count` keep climbing as
 Meta delivery webhooks arrive. `404` for another account's broadcast.
 
+### `POST /api/v1/email-contacts`
+
+Add people to a group in the email section. Scope: `broadcasts:send`.
+Nothing is sent: the campaign is written and launched in the CRM. Body:
+`{ "group": "Clienti", "contacts": [{ "email": "…", "name": "…", "phone": "+39…" }] }`,
+1 to 1000 contacts per request. Anyone already unsubscribed stays
+unsubscribed. The response has `accepted`, `rejected` (invalid addresses)
+and `group_mailable`, the people in the whole group who can be written to.
+
 ## Pagination
 
 Every list endpoint pages the same way. Request a page size with
