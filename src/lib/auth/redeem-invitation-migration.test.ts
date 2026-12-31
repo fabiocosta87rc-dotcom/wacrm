@@ -16,6 +16,8 @@ const tablesWithoutDomainData = new Set([
   // Per-device Web Push endpoints: no business data, re-created on the next subscribe.
   "push_subscriptions",
   "pending_message_statuses",
+  // Visit totals of campaigns and templates, both checked on their own.
+  "campaign_links",
 ]);
 
 function accountScopedTables(): Set<string> {

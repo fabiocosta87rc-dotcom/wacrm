@@ -2,6 +2,7 @@ import { after, NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
+import { trackEmail } from '@/lib/campaigns/links';
 import { deliverCampaign, unsubscribeUrl } from '@/lib/email/deliver';
 import { renderEmail } from '@/lib/email/render';
 import { getSesConfig, sendSesEmail } from '@/lib/email/ses';
@@ -85,7 +86,9 @@ export async function POST(request: Request, { params }: Context) {
       if (startError) throw startError;
       if (pending === null) return fail('La campagna è già in invio o già inviata', 409);
       if (pending === 0 && campaign.status === 'draft') return fail('Nessun destinatario');
-      after(() => deliverCampaign(db, ses, siteUrl, campaign));
+      after(async () =>
+        deliverCampaign(db, ses, siteUrl, await trackEmail(db, ctx.accountId, siteUrl, campaign))
+      );
       return NextResponse.json({ pending });
     }
     return fail('Azione non valida');

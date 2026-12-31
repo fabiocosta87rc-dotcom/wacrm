@@ -5,6 +5,8 @@ import {
   UnauthorizedError,
   toErrorResponse,
 } from '@/lib/auth/account'
+import { trackButtons } from '@/lib/campaigns/links'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { submitMessageTemplate } from '@/lib/whatsapp/meta-api'
 import {
   validateTemplatePayload,
@@ -164,6 +166,7 @@ export async function POST(request: Request) {
       )
     }
     const existingDraftId = existing?.id ?? null
+    payload.buttons = await trackButtons(supabaseAdmin(), accountId, payload.name, payload.buttons)
 
     const dryRun = isTemplatesDryRun()
 

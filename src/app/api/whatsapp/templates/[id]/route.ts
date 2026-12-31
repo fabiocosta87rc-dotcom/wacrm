@@ -10,6 +10,7 @@ import {
   deleteMessageTemplate,
   editMessageTemplate,
 } from '@/lib/whatsapp/meta-api'
+import { forgetButtons, trackButtons } from '@/lib/campaigns/links'
 import { validateTemplatePayload } from '@/lib/whatsapp/template-validators'
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle'
@@ -144,6 +145,9 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       )
     }
 
+    const editedAt = new Date().toISOString()
+    payload.buttons = await trackButtons(supabaseAdmin(), accountId, existing.name, payload.buttons)
+
     if (!isDryRun()) {
       const { data: config, error: configError } = await supabaseAdmin()
         .from('whatsapp_config')
@@ -180,6 +184,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
         })
       } catch (e) {
         const message = e instanceof Error ? e.message : t('templates.metaEditFailed')
+        await forgetButtons(supabaseAdmin(), accountId, existing.name, editedAt)
         await supabase
           .from('message_templates')
           .update({

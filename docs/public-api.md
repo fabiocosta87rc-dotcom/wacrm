@@ -347,6 +347,14 @@ Record people who opted out elsewhere. Scope: `contacts:write`. Body:
 `{ "emails": ["…"], "phones": ["+39…"] }`, up to 500 emails and 50 phones.
 Safe to repeat. Nothing in this API ever re-subscribes anybody.
 
+### `GET /api/v1/campaign-results`
+
+Totals of the campaigns sent since `?since=<ISO date>` (required). Scope:
+`broadcasts:send`. `data.whatsapp` has one row per template, `data.email` one
+per campaign: `sent`, `delivered`, `failed`, `read` and `replied` (WhatsApp),
+`opens` (email), `clicks` and `links`. `opens` and `clicks` are totals, not
+people, and `null` when the campaign left before they were counted.
+
 ## Pagination
 
 Every list endpoint pages the same way. Request a page size with
