@@ -29,7 +29,8 @@ export async function POST(_request: Request, { params }: Context) {
       .from('email_contacts')
       .update({ status: 'unsubscribed', status_at: new Date().toISOString() })
       .eq('token', token)
-      .eq('status', 'subscribed');
+      // Asking again renews the date; bounces and complaints keep theirs.
+      .in('status', ['subscribed', 'unsubscribed']);
     if (error) {
       console.error('[email] unsubscribe failed:', error.message);
       return page('<h1 style="font-size:1.4rem">Qualcosa non ha funzionato</h1><p>Riprova tra qualche minuto.</p>', 500);

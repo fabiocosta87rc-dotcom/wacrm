@@ -658,8 +658,9 @@ async function trackOptOut(
   contact: ContactRow,
   text: string | null
 ): Promise<boolean> {
-  if (contact.opted_out_at) return true
-  if (!isOptOutMessage(text)) return false
+  // A repeated STOP renews the date, so integrators reading
+  // /api/v1/suppressions with `since` see it again.
+  if (!isOptOutMessage(text)) return Boolean(contact.opted_out_at)
 
   const { error } = await supabaseAdmin()
     .from('contacts')
@@ -668,7 +669,6 @@ async function trackOptOut(
       opted_out_text: text?.slice(0, 200) ?? null,
     })
     .eq('id', contact.id)
-    .is('opted_out_at', null)
     .select('id')
   if (error) console.error('[webhook] saving opt-out failed:', error.message)
   await syncOptOutToBrevo(contact.phone)

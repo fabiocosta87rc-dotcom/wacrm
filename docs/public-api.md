@@ -333,6 +333,20 @@ Nothing is sent: the campaign is written and launched in the CRM. Body:
 unsubscribed. The response has `accepted`, `rejected` (invalid addresses)
 and `group_mailable`, the people in the whole group who can be written to.
 
+### `GET /api/v1/suppressions`
+
+People who must not receive marketing. Scope: `contacts:read`.
+`?channel=email` or `whatsapp` is required; `?since=<ISO date>` returns only
+later changes. Each row has `value`, `reason` (`unsubscribed`, `bounced`,
+`complained`, `stop`, `blocked`) and `at`. Pages hold up to 1000 rows;
+`limit` is ignored.
+
+### `POST /api/v1/suppressions`
+
+Record people who opted out elsewhere. Scope: `contacts:write`. Body:
+`{ "emails": ["…"], "phones": ["+39…"] }`, up to 500 emails and 50 phones.
+Safe to repeat. Nothing in this API ever re-subscribes anybody.
+
 ## Pagination
 
 Every list endpoint pages the same way. Request a page size with

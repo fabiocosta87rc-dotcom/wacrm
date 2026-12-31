@@ -1458,6 +1458,21 @@ describe('inbound webhook: STOP and blocked contacts', () => {
     expectNoBots()
   })
 
+  it('renews the date when someone sends STOP again', async () => {
+    mockFindExistingContact.mockResolvedValue({
+      id: 'contact-1',
+      name: 'Ada',
+      phone: '15551230000',
+      opted_out_at: '2026-12-29T00:00:00Z',
+    })
+    await runWebhook({ ...TEXT_MESSAGE, text: { body: 'STOP' } })
+    expect(h.state.contactUpdates).toContainEqual({
+      opted_out_at: expect.any(String),
+      opted_out_text: 'STOP',
+    })
+    expectNoBots()
+  })
+
   it('drops everything from a blocked contact', async () => {
     mockFindExistingContact.mockResolvedValue({
       id: 'contact-1',
